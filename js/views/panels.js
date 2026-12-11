@@ -28,6 +28,7 @@ export function start(step, ctx) {
       ${ctx.configured ? '<button class="cta big" data-act="login">구글 계정으로 로그인</button>'
         : '<div class="warn-text">아직 구글 연결 설정 전이에요(docs/SETUP.md). 그동안은 예시 데이터로 둘러볼 수 있어요.</div>'}
       <button class="link" data-act="demo">예시 데이터로 둘러보기</button>
+      <a class="fine" href="privacy.html">개인정보처리방침</a>
     </div>`;
   else if (step === 2) card = `
     <div class="card start-card">
@@ -116,6 +117,7 @@ export function syncSheet(st, ctx) {
         ${rows.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}
       </div>
       ${mine}
+      <div class="para"><a class="fine" href="privacy.html">개인정보처리방침</a></div>
       <div class="para">프로젝트 · 통계는 PC가 올린 것만 보여요. 폰에서 쓴 메모 · 일정은 바로 드라이브에 저장되고, PC가 켜지면 아일랜드에 합쳐져요.</div>
       <div class="btn-row">
         ${ctx.mode === 'demo'

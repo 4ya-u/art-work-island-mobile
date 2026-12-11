@@ -295,3 +295,6 @@ body.no-tabs #tabs { display: none; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 @media (min-width: 600px) { #app { max-width: 480px; margin: 0 auto; box-shadow: 0 0 0 1px var(--line); } }
+
+/* 작은 링크(개인정보처리방침) */
+.fine { align-self: center; font-size: 12px; color: var(--text2); text-decoration: underline; text-underline-offset: 2px; }
