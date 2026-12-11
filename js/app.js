@@ -465,23 +465,10 @@ function boot() {
   calSwipe();
   sheetDrag();
   // 키보드가 올라오면 보이는 높이만큼만(화면 가득 메모의 아래 칸이 키보드에 안 가리게)
-  // iOS 26 홈 화면 앱: 상태 표시줄 밑까지 쓰게 하면 화면이 위로 올라가기만 하고 높이는 그대로라 아래에 빈 띠가 남음
-  // → 화면 높이와 모자란 만큼(--gap)을 재서 꽉 차야 하는 층들을 그만큼 아래로 늘림(버그가 없으면 0)
-  let gap = 0;
-  const fitGap = () => {
-    const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-    const portrait = innerHeight > innerWidth, full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-    gap = standalone ? Math.min(120, Math.max(0, full - innerHeight)) : 0;
-    document.documentElement.style.setProperty('--gap', gap + 'px');
-  };
-  fitGap(); addEventListener('resize', fitGap); addEventListener('orientationchange', () => setTimeout(fitGap, 300));
   const vv = window.visualViewport;
   if (vv) {
-    const fitVV = () => {
-      const r = document.documentElement.style, kb = vv.height < innerHeight - 1;   // 키보드가 떠 있으면 늘리지 않음
-      r.setProperty('--vvh', (vv.height + (kb ? 0 : gap)) + 'px'); r.setProperty('--vvt', vv.offsetTop + 'px');
-    };
-    vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', fitVV); addEventListener('resize', fitVV); fitVV();
+    const fitVV = () => { const r = document.documentElement.style; r.setProperty('--vvh', vv.height + 'px'); r.setProperty('--vvt', vv.offsetTop + 'px'); };
+    vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', fitVV); fitVV();
   }
   if (store.get().mode === 'demo') store.demoMerge();   // 예시에서 남은 작업이 있으면 바로 합침
   sync.startLoop();

@@ -1,6 +1,6 @@
 // 오프라인에서도 열리게 — 앱 파일만 보관(구글 · 드라이브 요청은 건드리지 않음)
 // 앱 파일을 바꾸면 VERSION을 올릴 것(그래야 폰이 새 파일을 받음)
-const VERSION = 'awi-20261212-035020';
+const VERSION = 'awi-20261212-035541';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/sync.js', 'js/drive.js', 'js/config.js', 'js/theme.js', 'js/util.js', 'js/icons.js', 'js/demo.js', 'js/motion.js',

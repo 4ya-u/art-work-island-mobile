@@ -42,7 +42,7 @@ export function openZoom({ name, thumb, load, from }) {
 
   // ── 확대 · 이동 ──
   let s = 1, x = 0, y = 0;
-  const W = () => z.clientWidth || innerWidth, H = () => z.clientHeight || innerHeight;   // 빈칸(--gap)만큼 늘어난 실제 크기
+  const W = () => z.clientWidth || innerWidth, H = () => z.clientHeight || innerHeight;
   const center = () => ({ cx: W() / 2, cy: H() / 2 });
   const fit = () => {
     if (s <= 1) { s = 1; x = 0; y = 0; return; }

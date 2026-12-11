@@ -20,7 +20,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .muted { color: var(--text2); }
 .hidden { display: none !important; }
 
-#app { position: fixed; inset: 0; bottom: calc(-1 * var(--gap, 0px)); display: flex; flex-direction: column; overflow: hidden; }
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
 
 /* 머리줄 */
 #head { flex: none; padding: calc(env(safe-area-inset-top) + 18px) 20px 10px; display: flex; flex-direction: column; gap: 6px; }
@@ -119,7 +119,7 @@ button:disabled { opacity: .5; cursor: default; }
 
 /* 아래에서 올라오는 판 */
 #sheet:empty { display: none; }
-.sheet-wrap { position: fixed; inset: 0; bottom: calc(-1 * var(--gap, 0px)); z-index: 20; display: flex; flex-direction: column; background: var(--dim); animation: fade .2s ease; }
+.sheet-wrap { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--dim); animation: fade .2s ease; }
 .sheet-wrap > .close-area { flex: 1; width: 100%; }
 .sheet { background: var(--surface); border-radius: 28px 28px 0 0; box-shadow: var(--sh-panel); padding: 10px 18px calc(26px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; animation: rise .35s var(--ease); }
 .sheet .grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--inactive); flex: none; }
@@ -145,7 +145,7 @@ button:disabled { opacity: .5; cursor: default; }
 .note-line { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); padding: 0 2px; }
 .note-line svg { width: 13px; height: 13px; }
 .para { font-size: 12.5px; line-height: 1.6; color: var(--text2); padding: 0 2px; }
-.zoom-view { position: fixed; inset: 0; bottom: calc(-1 * var(--gap, 0px)); z-index: 30; background-color: #000; animation: fade .2s ease; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; transition: opacity .18s ease; }
+.zoom-view { position: fixed; inset: 0; z-index: 30; background-color: #000; animation: fade .2s ease; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; transition: opacity .18s ease; }
 .zoom-view.closing { opacity: 0; }
 html.zooming, html.zooming body { background: #000; }
 .zoom-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
@@ -255,7 +255,7 @@ html.zooming, html.zooming body { background: #000; }
 .byp .r > span:last-child { text-align: right; color: var(--text2); }
 
 /* 아래 탭 — 살짝 비치는 유리(흐림 + 빛 테두리). 아이폰은 굴절이 안 돼 흐림 · 빛만 */
-#tabs { position: fixed; left: 50%; bottom: calc(max(18px, env(safe-area-inset-bottom)) - var(--gap, 0px)); transform: translateX(-50%); z-index: 10; display: flex; gap: 2px; padding: 6px; border-radius: 999px;
+#tabs { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10; display: flex; gap: 2px; padding: 6px; border-radius: 999px;
   background: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
   box-shadow: var(--sh-pill), inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-edge), 0 0 0 1px var(--ring); }
 #tabs .tab-ind { position: absolute; left: 6px; top: 6px; width: 76px; height: 52px; border-radius: 999px; background: var(--a2); transition: transform .45s var(--ease); }
@@ -265,7 +265,7 @@ body.no-tabs #tabs { display: none; }
 
 /* 첫 화면 */
 #start:empty { display: none; }
-.start { position: fixed; inset: 0; bottom: calc(-1 * var(--gap, 0px)); z-index: 40; background: var(--surface); display: flex; flex-direction: column; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 56px) 20px calc(env(safe-area-inset-bottom) + 20px); }
+.start { position: fixed; inset: 0; z-index: 40; background: var(--surface); display: flex; flex-direction: column; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 56px) 20px calc(env(safe-area-inset-bottom) + 20px); }
 .start-top { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; padding: 0 4px; }
 /* 첫 화면 위 — 홈 화면 아이콘과 같은 모양(민트 칸 + 아일랜드 알약), 재는 중 점은 숨 쉬듯 */
 .app-mark { width: 96px; height: 96px; border-radius: 26px; background: #7DE0D9; display: flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 14px 34px -12px rgba(125,224,217,.6), inset 0 1px 0 rgba(255,255,255,.4); }
