@@ -10,6 +10,8 @@ import * as calView from './views/calendar.js';
 import * as memoView from './views/memo.js';
 import * as statsView from './views/stats.js';
 import * as panels from './views/panels.js';
+import { openZoom } from './views/zoom.js';
+import { calm, EASE, pressFx, pressEcho, ghostOut, segsBefore, segsAfter, keysOf, popNew, pressedOf, popPressed, slideIn, clipOf, CLIP_FULL } from './motion.js';
 
 const $ = (s) => document.querySelector(s);
 const TABS = ['main', 'cal', 'memo', 'stats'];
@@ -33,9 +35,12 @@ const standalone = () => navigator.standalone === true || (window.matchMedia && 
 // 테마 · 강조색 — 폰에서 바꾸면 phone.json으로 PC에도 감(지금 보이는 값 위에 바꾼 것만 덮음)
 function setLook(p) {
   const S = store.get(), cur = resolveLook(S.prefs, S.snapshot?.look);
-  store.setPrefs({ theme: cur.theme, accent: cur.accent, ...p, lookAt: isoNow() });
-  sync.changed();
+  const go = () => { store.setPrefs({ theme: cur.theme, accent: cur.accent, ...p, lookAt: isoNow() }); sync.changed(); render(); };
+  if (document.startViewTransition && !calm()) document.startViewTransition(go); else go();   // 색이 부드럽게 넘어감
 }
+
+// 캘린더 — 고른 날의 일정 판이 살짝 올라옴
+function dayFx() { slideIn($('#scroll').querySelectorAll('.day-head, .form, .evs'), { dy: 10, ms: 320, stagger: 40 }); }
 
 // 캘린더 — 달 넘기기(밀기)
 function moveMonth(dir) {
@@ -95,7 +100,7 @@ function applyTheme() {
 
 function ctx() {
   const S = store.get();
-  return { look: resolveLook(S.prefs, S.snapshot?.look), pending: S.ops.length, writtenAt: S.snapshot?.writtenAt, lastPush: S.lastPush, mode: S.mode, prefs: S.prefs, hasToken: !!drive.token(), bytes: sync.folderBytes() };
+  return { refreshing: ui.refreshing, look: resolveLook(S.prefs, S.snapshot?.look), pending: S.ops.length, writtenAt: S.snapshot?.writtenAt, lastPush: S.lastPush, mode: S.mode, prefs: S.prefs, hasToken: !!drive.token(), bytes: sync.folderBytes() };
 }
 
 function head() {
@@ -126,10 +131,34 @@ function body() {
 
 const typing = () => { const a = document.activeElement; return !!(a && a.closest('#scroll') && /^(INPUT|TEXTAREA)$/.test(a.tagName)); };
 
+let shownTab = null;
 function render() {
   applyTheme();
-  $('#head').innerHTML = head();
-  if (!typing()) $('#scroll').innerHTML = body();
+  // 헤더 — 칩 · 띠가 바뀌면 살짝 움직임, 고른 칸 표시는 미끄러짐
+  const hd = $('#head'), chip0 = hd.querySelector('.chip')?.textContent, ban0 = hd.querySelector('.banner')?.textContent;
+  const hSeg = segsBefore(hd), hPr = pressedOf(hd);
+  hd.innerHTML = head();
+  segsAfter(hd, hSeg); popPressed(hd, hPr);
+  const chip = hd.querySelector('.chip');
+  if (chip && chip0 != null && chip.textContent !== chip0 && !calm()) {
+    chip.animate([{ scale: '.92' }, { scale: '1' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    slideIn(chip.querySelectorAll('span'), { dy: 5, ms: 260 });
+  }
+  const ban = hd.querySelector('.banner');
+  if (ban && ban.textContent !== ban0) slideIn([ban], { dy: -8, ms: 320 });
+  // 본문
+  const sc = $('#scroll'), same = shownTab === ui.tab;
+  if (!typing()) {
+    const keys = same ? keysOf(sc) : null, pr = same ? pressedOf(sc) : null;
+    const ed = sc.querySelector('.meditor.full'), closing = ed && ui.memoOpen !== ed.dataset.id;
+    const ghost = closing ? ghostOut(ed, null, 420) : null;   // 닫히는 메모 — 카드 자리로 줄어듦
+    sc.innerHTML = body();
+    if (ghost) memoCloseFx(ghost, ed.dataset.id);
+    popNew(sc, keys); popPressed(sc, pr);
+  }
+  shownTab = ui.tab;
+  ui.memoAnim = false;                                   // 메모는 처음 열 때만 올라오는 움직임
+  sc.classList.toggle('locked', ui.tab === 'memo' && !!ui.memoOpen);   // 메모가 화면을 덮는 동안 뒤는 안 움직임
   // 아래 탭 — 표시는 다시 그리지 않고 옮기기만 해서 미끄러지게
   const i = TABS.indexOf(ui.tab);
   $('#tabs .tab-ind').style.transform = `translateX(${i * 78}px)`;
@@ -141,13 +170,50 @@ function render() {
   else if (ui.sheet?.kind === 'sync') sh = panels.syncSheet(sync.getStatus(), ctx());
   const box = $('#sheet'), k = JSON.stringify(ui.sheet);
   if (box.dataset.k !== k || sh !== box.dataset.html) {
-    const same = box.dataset.k === k && sh, top = box.querySelector('.sheet')?.scrollTop || 0;   // 같은 판이 열린 채 내용만 바뀜 — 다시 솟아오르지 않게
+    const still = box.dataset.k === k && sh, top = box.querySelector('.sheet')?.scrollTop || 0;   // 같은 판이 열린 채 내용만 바뀜 — 다시 솟아오르지 않게
+    const bSeg = segsBefore(box), bPr = pressedOf(box);
+    if (!sh && box.firstElementChild) ghostOut(box.firstElementChild, 'leaving', 320);   // 닫힘 — 아래로 내려감
     box.innerHTML = sh; box.dataset.k = k; box.dataset.html = sh;
-    if (same) { box.firstElementChild?.classList.add('still'); const el = box.querySelector('.sheet'); if (el) el.scrollTop = top; }
+    if (still) {
+      box.firstElementChild?.classList.add('still'); const el = box.querySelector('.sheet'); if (el) el.scrollTop = top;
+      segsAfter(box, bSeg); popPressed(box, bPr);
+    }
   }
-  // 첫 화면
-  $('#start').innerHTML = ui.start == null ? '' : panels.start(ui.start, startCtx());
+  // 첫 화면 — 같은 단계면 다시 움직이지 않음, 단계가 바뀌면 카드가 옆으로 넘어감, 끝나면 흐려지며 사라짐
+  const st = $('#start'), sh2 = ui.start == null ? '' : panels.start(ui.start, startCtx());
+  if (st.dataset.html !== sh2) {
+    const old = st.firstElementChild, step0 = st.dataset.step, step = String(ui.start ?? '');
+    if (old && !sh2) ghostOut(old, 'leaving', 380);
+    else if (old && step0 !== step) ghostOut(old.querySelector('.start-card'), 'card-out', 340, true);
+    st.innerHTML = sh2; st.dataset.html = sh2; st.dataset.step = step;
+    if (old && st.firstElementChild) st.firstElementChild.classList.add(step0 !== step ? 'step' : 'still');
+  }
   document.body.classList.toggle('no-tabs', ui.start != null);
+}
+
+// 메모 — 카드에서 커지며 열리고, 닫으면 카드 자리로 줄어듦
+function memoGrowFrom(rect) {
+  const ed = $('#scroll .meditor.full');
+  if (!ed || !rect || calm()) return;
+  ed.classList.remove('enter');
+  ed.animate([{ clipPath: clipOf(rect, ed), opacity: 0.6 }, { clipPath: CLIP_FULL, opacity: 1 }], { duration: 440, easing: EASE });
+  slideIn(ed.querySelectorAll('.top, textarea, .foot'), { dy: 8, ms: 320, delay: 110 });
+}
+function memoCloseFx(g, id) {
+  const card = [...$('#scroll').querySelectorAll('.mcard')].find((c) => c.dataset.id === id);
+  if (!card) { g.classList.add('leaving'); return; }
+  const r = card.getBoundingClientRect();
+  g.animate([{ clipPath: CLIP_FULL, opacity: 1 }, { clipPath: clipOf(r, g), opacity: 0.4 }], { duration: 380, easing: EASE, fill: 'forwards' });
+  g.querySelectorAll('.top, textarea, .foot').forEach((n) => n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
+  card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 240, fill: 'backwards' });
+}
+
+// 통계 — 막대가 자라며 들어옴
+function growStats() {
+  if (calm()) return;
+  document.querySelectorAll('#scroll .bars .b').forEach((b, i) => b.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 560, delay: 60 + i * 35, easing: EASE, fill: 'backwards' }));
+  document.querySelectorAll('#scroll .byp .bar i, #scroll .goal i').forEach((b, i) => b.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 620, delay: 120 + i * 40, easing: EASE, fill: 'backwards' }));
+  document.querySelectorAll('#scroll .hours i').forEach((c, i) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 100 + i * 12, fill: 'backwards' }));
 }
 
 function startCtx() {
@@ -174,6 +240,7 @@ function flushMemo() {
   sync.changed();
 }
 function closeMemo() {
+  if (document.activeElement?.id === 'memo-text') document.activeElement.blur();   // 글 칸에 커서가 남아 있으면 화면을 다시 못 그림
   flushMemo();
   const m = store.lists().memos.find((x) => x.id === ui.memoOpen);
   if (m && !String(m.text || '').trim()) { store.delMemo(m.id); sync.changed(); }
@@ -187,27 +254,25 @@ const ACTS = {
     if (ui.memoOpen) closeMemo();
     ui.form = null; ui.sheet = null;
     if (ui.tab === el.dataset.tab) { $('#scroll').scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const d = TABS.indexOf(el.dataset.tab) > TABS.indexOf(ui.tab) ? 1 : -1;
     ui.tab = el.dataset.tab; localStorage.setItem('awi.tab', ui.tab);
     render(); $('#scroll').scrollTop = 0;
+    slideIn($('#scroll').children, { dx: 26 * d, dy: 0, ms: 380 });   // 누른 탭 쪽에서 밀려 들어옴
+    slideIn($('#head').querySelectorAll('h1, .sub'), { dx: 12 * d, dy: 0, ms: 320 });
+    if (ui.tab === 'stats') growStats();
   },
-  view: (el) => store.setPrefs({ view: el.dataset.v }),
+  view: (el) => { if (store.get().prefs.view === el.dataset.v) return; store.setPrefs({ view: el.dataset.v }); slideIn($('#scroll').querySelectorAll('.pcard, .prow'), { dy: 8, ms: 300, stagger: 18 }); },
   project: (el) => { ui.sheet = { kind: 'project', id: el.dataset.id }; render(); },
   'close-sheet': () => { ui.sheet = null; render(); },
-  async zoom(el) {
-    try {
-      const url = await sync.previewUrl(el.dataset.name);
-      if (!url) return;
-      const z = document.createElement('div');
-      z.className = 'zoom-view'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', '그림 크게 보기');
-      z.innerHTML = `<img alt="" src="${url}"><button class="round-x" aria-label="닫기">${I.x}</button>`;
-      z.addEventListener('click', () => z.remove());
-      document.body.appendChild(z);
-    } catch (e) { alert('그림을 받지 못했어요'); }
+  zoom(el) {   // 그림 크게 보기 — 작은 그림 먼저, 큰 그림(preview)은 받는 대로
+    const p = (store.get().snapshot?.projects || []).find((x) => String(x.id) === el.dataset.id);
+    if (!p) return;
+    openZoom({ name: p.name, thumb: p.thumb && sync.thumbUrls[p.thumb], load: () => sync.previewUrl(p.preview || p.thumb), from: el.querySelector('img') || el });
   },
   'sync-sheet': () => { ui.sheet = { kind: 'sync' }; render(); },
 
-  day: (el) => { ui.calSel = el.dataset.day; ui.form = null; render(); },
-  'cal-today': () => { ui.calSel = todayYmd(); ui.calMonth = null; render(); },
+  day: (el) => { if (ui.calSel === el.dataset.day) return; ui.calSel = el.dataset.day; ui.form = null; render(); dayFx(); },
+  'cal-today': () => { ui.calSel = todayYmd(); ui.calMonth = null; render(); dayFx(); },
   'form-open': () => { ui.form = { title: '', time: '', kind: calView.catsOf(store.get().snapshot)[0].id }; render(); const t = $('#ev-title'); if (t) { t.focus({ preventScroll: true }); t.closest('.form').scrollIntoView({ block: 'center', behavior: 'smooth' }); } },
   'form-cat': (el) => { readForm(); ui.form.kind = el.dataset.kind; render(); },
   'form-cancel': () => { ui.form = null; render(); },
@@ -223,17 +288,19 @@ const ACTS = {
     if (e && confirm(`'${e.title}' 일정을 지울까요?`)) { store.delEvent(e.id); sync.changed(); }
   },
 
-  'memo-new'() {
+  'memo-new'(el) {
     if (ui.memoOpen) closeMemo();
     if (ui.tab !== 'memo') ui.tab = 'memo';
-    ui.memoOpen = store.newMemo();
-    render(); $('#scroll').scrollTop = 0;
+    const r = el?.getBoundingClientRect?.();
+    ui.memoOpen = store.newMemo(); ui.memoAnim = !r;
+    render(); memoGrowFrom(r);
     $('#memo-text')?.focus({ preventScroll: true });
   },
-  'memo-open'(el) { if (ui.memoOpen) closeMemo(); ui.memoOpen = el.dataset.id; render(); $('#scroll').scrollTo({ top: 0, behavior: 'smooth' }); },
+  'memo-open'(el) { if (ui.memoOpen) closeMemo(); const r = el.getBoundingClientRect(); ui.memoOpen = el.dataset.id; render(); memoGrowFrom(r); },
   'memo-close': () => { closeMemo(); render(); },
   'memo-del'() {
     const id = ui.memoOpen; if (!id) return;
+    if (document.activeElement?.id === 'memo-text') document.activeElement.blur();
     const m = store.lists().memos.find((x) => x.id === id);
     if (m && String(m.text || '').trim() && !confirm('이 메모를 지울까요?')) return;
     clearTimeout(memoTimer); ui.memoDraft = null;
@@ -244,15 +311,31 @@ const ACTS = {
     if (!m) return;
     const text = ui.memoDraft?.text ?? m.text;
     clearTimeout(memoTimer); ui.memoDraft = null;
+    const ta = $('#memo-text'), had = document.activeElement === ta, sel = ta ? [ta.selectionStart, ta.selectionEnd] : null;
+    const bg0 = $('#scroll .meditor.full')?.style.background, pr = pressedOf($('#scroll'));
     store.putMemo(id, { text, color: el.dataset.c || null }); sync.changed();
+    $('#scroll').innerHTML = body();
+    const ed = $('#scroll .meditor.full');
+    if (ed && bg0 && !calm()) ed.animate([{ background: bg0 }, { background: ed.style.background }], { duration: 320, easing: 'ease' });
+    popPressed($('#scroll'), pr);                       // 쓰는 중이어도 색은 바로 바꿔 보여 줌
+    if (had) { const t = $('#memo-text'); t?.focus({ preventScroll: true }); t?.setSelectionRange(...sel); }   // 커서 · 키보드 그대로
   },
 
-  'stats-mode': (el) => { ui.statsMode = el.dataset.v; ui.statsSel = null; render(); },
+  'stats-mode': (el) => { if (ui.statsMode === el.dataset.v) return; ui.statsMode = el.dataset.v; ui.statsSel = null; render(); growStats(); },
   bar: (el) => { ui.statsSel = Number(el.dataset.i); render(); },
 
   theme: (el) => setLook({ theme: el.dataset.v }),
   accent: (el) => setLook({ accent: el.dataset.v }),
-  refresh: () => sync.refresh(true),
+  async refresh() {
+    if (ui.refreshing === 'busy') return;
+    clearTimeout(ui.refreshTimer);
+    ui.refreshing = 'busy'; render();
+    const t0 = Date.now();
+    await sync.refresh(true);
+    await new Promise((r) => setTimeout(r, Math.max(0, 600 - (Date.now() - t0))));   // 너무 빨리 끝나도 돈 것이 보이게
+    ui.refreshing = ['error', 'offline', 'login'].includes(sync.getStatus().kind) ? 'fail' : 'done'; render();
+    ui.refreshTimer = setTimeout(() => { ui.refreshing = null; render(); }, 1800);
+  },
   retry: () => sync.retry(),
   login() { try { drive.signIn(); } catch (e) { ui.loginError = e.message; render(); } },
   async logout() {
@@ -280,7 +363,19 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
   const fn = ACTS[el.dataset.act];
-  if (fn) { e.preventDefault(); fn(el); }
+  if (fn) { e.preventDefault(); fn(el); pressEcho(el); }
+});
+// 강조색 직접 고르기 — 고르는 동안은 색만 미리 보이고(저장 · 다시 그리기 없음), 다 고르면 저장해 PC로도 감
+document.addEventListener('input', (e) => {
+  if (!e.target.matches('[data-look-pick]')) return;
+  const S = store.get();
+  applyLook({ ...resolveLook(S.prefs, S.snapshot?.look), accent: e.target.value.toUpperCase() });
+  const dot = e.target.previousElementSibling; if (dot) dot.style.setProperty('--c', e.target.value);
+});
+document.addEventListener('change', (e) => {
+  if (!e.target.matches('[data-look-pick]')) return;
+  lookKey = '';                                          // 미리 보기로 바꾼 색을 저장된 값으로 다시 맞춤
+  setLook({ accent: e.target.value.toUpperCase() });
 });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'memo-text' && ui.memoOpen) {
@@ -295,6 +390,8 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && ui.sheet) { ui.sheet = null; render(); }
 });
 // 메모 칸에서 나가면(다른 곳 누름) 바로 저장
+// 메모 화면의 버튼은 눌러도 글 칸 포커스를 뺏지 않음(뺏기면 화면이 다시 그려져 누른 것이 사라짐)
+document.addEventListener('mousedown', (e) => { if (e.target.closest('.meditor .swatches button')) e.preventDefault(); });
 document.addEventListener('focusout', (e) => { if (e.target.id === 'memo-text') { flushMemo(); setTimeout(() => { if (!typing()) render(); }, 0); } });
 window.addEventListener('pagehide', flushMemo);
 
@@ -321,10 +418,17 @@ function boot() {
     return;
   }
   render();
+  pressFx();
   store.subscribe(() => render());
   sync.onStatus(() => render());
   onSystemThemeChange(() => { lookKey = ''; render(); });
   calSwipe();
+  // 키보드가 올라오면 보이는 높이만큼만(화면 가득 메모의 아래 칸이 키보드에 안 가리게)
+  const vv = window.visualViewport;
+  if (vv) {
+    const fitVV = () => { const r = document.documentElement.style; r.setProperty('--vvh', vv.height + 'px'); r.setProperty('--vvt', vv.offsetTop + 'px'); };
+    vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', fitVV); fitVV();
+  }
   if (store.get().mode === 'demo') store.demoMerge();   // 예시에서 남은 작업이 있으면 바로 합침
   sync.startLoop();
 

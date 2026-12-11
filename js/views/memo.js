@@ -25,26 +25,31 @@ export function render(memos, ui) {
       const dot = c ? `background:${c};${ring ? 'box-shadow:' + ring : ''}` : `box-shadow:inset 0 0 0 1.5px ${T().text2}${ring ? ', ' + ring : ''}`;
       return `<button data-act="memo-color" data-c="${c}" aria-label="${c ? '색: ' + NAMES[i - 1] : '색 없음'}" aria-pressed="${on}"><span style="${dot}"></span></button>`;
     }).join('');
+    // 화면 가득 — 위: 목록으로 · 지우기 · 완료 / 가운데: 글 / 아래: 색 · 언제
     editor = `
-    <div class="meditor" style="border-left-color:${open.color || 'transparent'};background:${tint(open.color)}">
-      <textarea id="memo-text" aria-label="메모 내용" placeholder="여기에 적어요">${esc(open.text)}</textarea>
-      <div class="swatches">${sw}</div>
-      <div class="bar">
-        <span>${open.phone ? '폰에서' : 'PC에서'} · ${esc(rel(open.updatedAt) || '방금')}${open.pending ? ' · 올리는 중' : ''}</span>
+    <div class="meditor full${ui.memoAnim ? ' enter' : ''}" data-id="${esc(open.id)}" role="dialog" aria-modal="true" aria-label="메모" style="--mc:${open.color || 'transparent'};background:${tint(open.color)}">
+      <div class="top">
+        <button class="back" data-act="memo-close" aria-label="메모 목록으로">${I.left}<span>메모</span></button>
+        <span class="grow"></span>
         <button class="icon-btn del" data-act="memo-del" aria-label="이 메모 지우기">${I.trash}</button>
         <button class="done-btn" data-act="memo-close">완료</button>
       </div>
+      <textarea id="memo-text" aria-label="메모 내용" placeholder="여기에 적어요">${esc(open.text)}</textarea>
+      <div class="foot">
+        <div class="swatches">${sw}</div>
+        <span class="meta">${open.phone ? '폰에서' : 'PC에서'} · ${esc(rel(open.updatedAt) || '방금')}${open.pending ? ' · 올리는 중' : ''}</span>
+      </div>
     </div>`;
   }
-  const cards = memos.filter((m) => !open || m.id !== open.id).map((m) => {
+  const cards = memos.map((m) => {
     const { rows, clamp } = size(m.text);
-    return `<button class="mcard" style="grid-row:span ${rows};border-left-color:${m.color || 'transparent'};background:${tint(m.color)}" data-act="memo-open" data-id="${esc(m.id)}" aria-label="메모 열기: ${esc(firstLine(m.text))}">
+    return `<button class="mcard" data-key="m${esc(m.id)}" style="grid-row:span ${rows};border-left-color:${m.color || 'transparent'};background:${tint(m.color)}" data-act="memo-open" data-id="${esc(m.id)}" aria-label="메모 열기: ${esc(firstLine(m.text))}">
       <span class="tx${m.text ? '' : ' empty-t'}" style="-webkit-line-clamp:${clamp}">${esc(m.text || '(빈 메모)')}</span>
       <span class="mt">${m.phone ? '폰' : 'PC'} · ${esc(rel(m.updatedAt))}${m.pending ? ' · 올리는 중' : ''}</span>
     </button>`;
   }).join('');
   return `<div class="stack" style="gap:12px">
     ${editor}
-    ${cards ? `<div class="memo-grid">${cards}</div>` : open ? '' : '<div class="card empty">메모가 없어요 — 위의 새 메모로 적어 보세요</div>'}
+    ${cards ? `<div class="memo-grid">${cards}</div>` : '<div class="card empty">메모가 없어요 — 위의 새 메모로 적어 보세요</div>'}
   </div>`;
 }

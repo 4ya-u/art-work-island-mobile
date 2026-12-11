@@ -45,7 +45,7 @@ export function render(snap, events, ui) {
   const rows = list.map((e) => {
     const c = catOf(cats, e.kind), edit = canEdit(e);
     const why = e.readonly ? ' · 읽기 전용' : !edit ? ' · PC에서 고쳐요' : '';
-    return `<div class="ev">
+    return `<div class="ev" data-key="e${esc(e.id)}">
       <div class="tm num">${e.start ? esc(e.start) : '하루 종일'}</div>
       <div class="bd"><b>${esc(e.title)}</b><span><i style="background:${colorOf(cats, e)}"></i>${esc(c.name)}${why}${e.pending ? ' · 올리는 중' : ''}</span></div>
       ${edit ? `<button class="icon-btn" data-act="del-event" data-id="${esc(e.id)}" aria-label="${esc(e.title)} 지우기">${I.x}</button>` : `<span class="lock" title="${e.readonly ? '읽기 전용' : 'PC에서 고쳐요'}">${I.lock}</span>`}

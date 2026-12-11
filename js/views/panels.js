@@ -3,13 +3,10 @@ import { esc, ago, rel } from '../util.js';
 import { I } from '../icons.js';
 import { ACCENTS } from '../theme.js';
 
-const STEPS = ['홈 화면에 추가', '구글 로그인', 'PC 기다림', '완료'];
-
 export function start(step, ctx) {
-  const dots = STEPS.map((l, i) => `<span aria-label="${i + 1}단계: ${l}"${i === step ? ' aria-current="step"' : ''}><i class="${i === step ? 'on' : ''}"></i></span>`).join('');
   let card = '';
   if (step === 0) card = `
-    <div class="card start-card">
+    <div class="card start-card" data-step="${step}">
       <div class="h"><b>먼저 홈 화면에 추가해 주세요</b><span>사파리 탭에서 열었을 때만 보여요. 홈 화면 앱이어야 로그인이 유지되고 화면이 넓어져요.</span></div>
       <div class="steps">
         <div><span class="no">1</span><span>화면 아래 공유 버튼 누르기</span>${I.share}</div>
@@ -20,7 +17,7 @@ export function start(step, ctx) {
       <button class="link" data-act="start-next">사파리에서 그냥 쓰기</button>
     </div>`;
   else if (step === 1) card = `
-    <div class="card start-card">
+    <div class="card start-card" data-step="${step}">
       <div class="h"><b>구글 계정으로 이어요</b><span>서버 없이 내 구글 드라이브만 써요.</span></div>
       ${['드라이브에 이 앱만 보는 숨은 폴더 하나만 써요', '다른 드라이브 파일은 못 보고, 드라이브 목록에도 안 보여요', 'PC 아일랜드에서 로그인한 계정과 같아야 해요']
         .map((p) => `<div class="promise"><i>${I.check}</i><span>${p}</span></div>`).join('')}
@@ -31,7 +28,7 @@ export function start(step, ctx) {
       <a class="fine" href="privacy.html">개인정보처리방침</a>
     </div>`;
   else if (step === 2) card = `
-    <div class="card start-card">
+    <div class="card start-card" data-step="${step}">
       <div class="ic-row"><span class="status-ic">${I.pc}</span><div><b>PC 아일랜드를 기다리는 중</b><span>드라이브에 아직 PC 기록이 없어요</span></div></div>
       <div class="steps">
         <div><span>PC 아일랜드 › 설정 › <b>모바일 연동</b></span></div>
@@ -42,19 +39,18 @@ export function start(step, ctx) {
       <button class="link" data-act="start-memo">먼저 메모만 쓰기</button>
     </div>`;
   else card = `
-    <div class="card start-card">
+    <div class="card start-card" data-step="${step}">
       <div class="ic-row"><span class="status-ic done">${I.check}</span><div><b>다 이어졌어요</b><span>${esc(ctx.fromText)}</span></div></div>
       <div class="kv">${ctx.got.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
       <button class="cta big" data-act="start-done">시작하기</button>
     </div>`;
   return `<div class="start" role="dialog" aria-modal="true" aria-label="시작하기">
     <div class="start-top">
-      <div class="mini-pill" aria-hidden="true"><span class="a"></span><span style="font-size:13px;font-weight:600">봄 일러스트</span><span class="live"></span><b class="num" style="font-size:15px">1:42:18</b></div>
+      <div class="app-mark" aria-hidden="true"><span class="pill"><span class="a"></span><span class="live"></span><span class="ln"></span></span></div>
       <h1>아일랜드 모바일</h1>
       <p>PC 아일랜드의 메모 · 캘린더를 폰에서 쓰고<br>프로젝트 · 통계를 봐요</p>
     </div>
     ${card}
-    <div class="start-dots">${dots}</div>
   </div>`;
 }
 
@@ -80,6 +76,12 @@ export function chip(st, ctx) {
   return { cls: '', icon: I.cloud, text: w ? 'PC에서 ' + ago(w) : '연결됨' };
 }
 
+// 지금 다시 받기 — 누르면 돌아가는 표시 · 끝나면 '받았어요'(잠깐)
+const refreshBtn = (r) => r === 'busy' ? `<button class="ghost busy" disabled aria-live="polite">${I.sync}받는 중…</button>`
+  : r === 'done' ? `<button class="ghost done" data-act="refresh" aria-live="polite">${I.check}받았어요</button>`
+  : r === 'fail' ? `<button class="ghost fail" data-act="refresh" aria-live="polite">${I.err}못 받았어요 · 다시</button>`
+  : `<button class="ghost" data-act="refresh">${I.sync}지금 다시 받기</button>`;
+
 export function syncSheet(st, ctx) {
   const c = chip(st, ctx);
   const head = st.kind === 'demo' ? ['예시 데이터로 보는 중', '고친 것은 이 폰에만 남아요', '']
@@ -104,14 +106,17 @@ export function syncSheet(st, ctx) {
         <span class="ind" style="width:72px;transform:translateX(${['system', 'light', 'dark'].indexOf(lk.theme) * 75}px)"></span>
         ${[['system', '시스템'], ['light', '라이트'], ['dark', '다크']].map(([k, n]) => `<button style="width:72px" data-act="theme" data-v="${k}" aria-pressed="${lk.theme === k}">${n}</button>`).join('')}
       </div>
-      <div class="accents" role="group" aria-label="강조색">${ACCENTS.map((a) => `<button data-act="accent" data-v="${a}" aria-label="강조색 ${a}" aria-pressed="${lk.accent === a}"><span style="background:${a}"></span></button>`).join('')}</div>
+      <div class="accents" role="group" aria-label="강조색">${ACCENTS.map((a) => `<button data-act="accent" data-v="${a}" aria-label="강조색 ${a}" aria-pressed="${lk.accent === a}"><span style="background:${a}"></span></button>`).join('')}
+        <label class="pick${ACCENTS.includes(lk.accent) ? '' : ' on'}" aria-label="강조색 직접 고르기">
+          <span style="${ACCENTS.includes(lk.accent) ? '' : '--c:' + lk.accent}"></span><input type="color" data-look-pick value="${lk.accent.toLowerCase()}">
+        </label></div>
     </div>`;
   return `
   <div class="sheet-wrap" role="dialog" aria-modal="true" aria-label="동기화">
     <button class="close-area" data-act="close-sheet" aria-label="닫기"></button>
     <div class="sheet">
       <span class="grab"></span>
-      <div class="sheet-title"><h2>동기화</h2><button class="round-x" data-act="close-sheet" aria-label="닫기">${I.x}</button></div>
+      <div class="sheet-title"><h2>동기화</h2></div>
       <div class="sync-state ${head[2]}"><span class="ic">${c.icon}</span><div><b>${esc(head[0])}</b><span>${esc(head[1])}</span></div></div>
       <div class="kv">
         ${rows.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}
@@ -122,7 +127,7 @@ export function syncSheet(st, ctx) {
       <div class="btn-row">
         ${ctx.mode === 'demo'
           ? `<button class="ghost" data-act="leave-demo">예시 끝내기</button>`
-          : `<button class="ghost" data-act="refresh">${I.sync}지금 다시 받기</button>${ctx.hasToken ? '<button class="ghost danger" data-act="logout">로그아웃</button>' : '<button class="ghost" data-act="login">로그인</button>'}`}
+          : `${refreshBtn(ctx.refreshing)}${ctx.hasToken ? '<button class="ghost danger" data-act="logout">로그아웃</button>' : '<button class="ghost" data-act="login">로그인</button>'}`}
       </div>
     </div>
   </div>`;
