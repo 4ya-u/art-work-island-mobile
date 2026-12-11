@@ -91,6 +91,46 @@ function calSwipe() {
   root.addEventListener('click', (e) => { if (e.timeStamp < eatUntil) { e.stopPropagation(); e.preventDefault(); eatUntil = 0; } }, true);
 }
 
+// 판 — 아무 곳이나 잡고 아래로 끌면 따라 내려오고, 충분히(또는 빨리) 내리면 닫힘. 내용이 맨 위일 때만(아니면 스크롤)
+function sheetDrag() {
+  const box = $('#sheet');
+  let g = null, eatUntil = 0;
+  const start = (x, y, t, target) => {
+    const sc = target.closest('.sheet');
+    g = sc && !target.closest('input, textarea, select') ? { sc, x, y, on: null, off: 0, hist: [[t, y]] } : null;
+  };
+  const move = (x, y, t, e) => {
+    if (!g) return;
+    const dx = x - g.x, dy = y - g.y;
+    if (g.on === null) {                                   // 첫 움직임에서 정함 — 늦게 정하면 브라우저가 스크롤로 가져가 버림
+      if (!dx && !dy) return;
+      if (dy <= 0 || Math.abs(dx) > dy * 1.5 || g.sc.scrollTop > 0) { g = null; return; }
+      g.on = true; g.sc.style.transition = 'none';
+    }
+    if (e.cancelable) e.preventDefault();
+    g.off = Math.max(0, dy);
+    g.hist.push([t, y]); if (g.hist.length > 5) g.hist.shift();
+    g.sc.style.transform = g.off ? `translateY(${g.off}px)` : '';
+  };
+  const end = (t, cancel) => {
+    const s = g; g = null;
+    if (!s?.on) return;
+    if (s.off > 5) eatUntil = t + 400;                     // 끈 뒤의 클릭은 버튼 누름으로 치지 않음
+    const [t0, y0] = s.hist[0], v = (s.hist[s.hist.length - 1][1] - y0) / Math.max(1, t - t0);   // px/ms
+    if (!cancel && (s.off > 110 || (v > 0.5 && s.off > 20))) { ui.sheet = null; render(); return; }   // 복제본이 지금 자리에서 마저 내려감
+    s.sc.style.transition = `transform .28s ${EASE}`; s.sc.style.transform = '';
+  };
+  box.addEventListener('touchstart', (e) => { const p = e.touches[0]; if (e.touches.length === 1) start(p.clientX, p.clientY, e.timeStamp, e.target); else g = null; }, { passive: true });
+  box.addEventListener('touchmove', (e) => { const p = e.touches[0]; move(p.clientX, p.clientY, e.timeStamp, e); }, { passive: false });
+  box.addEventListener('touchend', (e) => end(e.timeStamp, false));
+  box.addEventListener('touchcancel', (e) => end(e.timeStamp, true));
+  // 마우스(PC에서 열어 볼 때)
+  box.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) start(e.clientX, e.clientY, e.timeStamp, e.target); });
+  window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && g) move(e.clientX, e.clientY, e.timeStamp, e); });
+  window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') end(e.timeStamp, false); });
+  box.addEventListener('click', (e) => { if (e.timeStamp < eatUntil) { e.stopPropagation(); e.preventDefault(); eatUntil = 0; } }, true);
+}
+
 let lookKey = '';
 function applyTheme() {
   const S = store.get(), look = resolveLook(S.prefs, S.snapshot?.look);
@@ -423,11 +463,25 @@ function boot() {
   sync.onStatus(() => render());
   onSystemThemeChange(() => { lookKey = ''; render(); });
   calSwipe();
+  sheetDrag();
   // 키보드가 올라오면 보이는 높이만큼만(화면 가득 메모의 아래 칸이 키보드에 안 가리게)
+  // iOS 26 홈 화면 앱: 상태 표시줄 밑까지 쓰게 하면 화면이 위로 올라가기만 하고 높이는 그대로라 아래에 빈 띠가 남음
+  // → 화면 높이와 모자란 만큼(--gap)을 재서 꽉 차야 하는 층들을 그만큼 아래로 늘림(버그가 없으면 0)
+  let gap = 0;
+  const fitGap = () => {
+    const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    const portrait = innerHeight > innerWidth, full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    gap = standalone ? Math.min(120, Math.max(0, full - innerHeight)) : 0;
+    document.documentElement.style.setProperty('--gap', gap + 'px');
+  };
+  fitGap(); addEventListener('resize', fitGap); addEventListener('orientationchange', () => setTimeout(fitGap, 300));
   const vv = window.visualViewport;
   if (vv) {
-    const fitVV = () => { const r = document.documentElement.style; r.setProperty('--vvh', vv.height + 'px'); r.setProperty('--vvt', vv.offsetTop + 'px'); };
-    vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', fitVV); fitVV();
+    const fitVV = () => {
+      const r = document.documentElement.style, kb = vv.height < innerHeight - 1;   // 키보드가 떠 있으면 늘리지 않음
+      r.setProperty('--vvh', (vv.height + (kb ? 0 : gap)) + 'px'); r.setProperty('--vvt', vv.offsetTop + 'px');
+    };
+    vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', fitVV); addEventListener('resize', fitVV); fitVV();
   }
   if (store.get().mode === 'demo') store.demoMerge();   // 예시에서 남은 작업이 있으면 바로 합침
   sync.startLoop();

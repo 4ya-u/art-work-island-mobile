@@ -15,6 +15,10 @@ export function openZoom({ name, thumb, load, from }) {
   const img = z.querySelector('img'), msg = z.querySelector('.zoom-msg');
   if (thumb) img.src = thumb; else msg.textContent = '그림 받는 중…';
   document.body.appendChild(z);
+  // 시계 밑 번짐도 검게 — iOS가 앱 바탕색(밝은색)으로 상태 표시줄 밑을 번지게 칠해서, 크게 보는 동안만 바탕 · theme-color를 검정으로
+  const meta = document.querySelector('meta[name="theme-color"]'), meta0 = meta?.content;
+  document.documentElement.classList.add('zooming'); if (meta) meta.content = '#000000';
+  const unDark = () => { document.documentElement.classList.remove('zooming'); if (meta && meta0) meta.content = meta0; };
 
   // 누른 그림 자리에서 커지며 열리고, 닫을 때 그 자리로 돌아감
   const ease = 'cubic-bezier(.22,1,.36,1)';
@@ -38,10 +42,11 @@ export function openZoom({ name, thumb, load, from }) {
 
   // ── 확대 · 이동 ──
   let s = 1, x = 0, y = 0;
-  const center = () => ({ cx: innerWidth / 2, cy: innerHeight / 2 });
+  const W = () => z.clientWidth || innerWidth, H = () => z.clientHeight || innerHeight;   // 빈칸(--gap)만큼 늘어난 실제 크기
+  const center = () => ({ cx: W() / 2, cy: H() / 2 });
   const fit = () => {
     if (s <= 1) { s = 1; x = 0; y = 0; return; }
-    const mx = Math.max(0, (img.offsetWidth * s - innerWidth) / 2), my = Math.max(0, (img.offsetHeight * s - innerHeight) / 2);
+    const mx = Math.max(0, (img.offsetWidth * s - W()) / 2), my = Math.max(0, (img.offsetHeight * s - H()) / 2);
     x = Math.min(mx, Math.max(-mx, x)); y = Math.min(my, Math.max(-my, y));
   };
   const show = (anim) => {
@@ -88,7 +93,7 @@ export function openZoom({ name, thumb, load, from }) {
       else if (g.moved) {                                   // 확대 안 했으면 아래로 밀어 닫기
         y = Math.max(0, dy); show(false);
         const t = performance.now(); g.vy = (y - (g.py ?? 0)) / Math.max(1, t - (g.pt ?? g.t)); g.py = y; g.pt = t;   // 휙 미는 빠르기
-        z.style.backgroundColor = `rgba(0,0,0,${0.92 * Math.max(0.3, 1 - y / 400)})`;
+        z.style.backgroundColor = `rgba(0,0,0,${Math.max(0.3, 1 - y / 400)})`;
       }
     }
   });
@@ -116,16 +121,17 @@ export function openZoom({ name, thumb, load, from }) {
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   function close() {
     document.removeEventListener('keydown', onKey);
+    unDark();
     const t = s === 1 && x === 0 && y === 0 ? flip() : null;
     if (t) {                                               // 제자리에서 닫으면 그림이 원래 칸으로 줄어듦
       msg.style.opacity = '0';
-      z.animate([{ backgroundColor: 'rgba(0,0,0,.92)' }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: 320, easing: 'ease', fill: 'forwards' });
+      z.animate([{ backgroundColor: '#000' }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: 320, easing: 'ease', fill: 'forwards' });
       img.animate([{ transform: 'none' }, { transform: t, borderRadius: '14px' }], { duration: 340, easing: ease, fill: 'forwards' });
       setTimeout(() => z.remove(), 330);
     } else if (s === 1 && y > 0 && !calm()) {              // 아래로 끌어 닫으면 그대로 아래로 빠짐
       msg.style.opacity = '0';
       z.animate([{ backgroundColor: getComputedStyle(z).backgroundColor }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: 260, easing: 'ease', fill: 'forwards' });
-      img.animate([{ transform: img.style.transform }, { transform: `translate(${x}px, ${innerHeight}px)` }], { duration: 280, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'forwards' });
+      img.animate([{ transform: img.style.transform }, { transform: `translate(${x}px, ${H()}px)` }], { duration: 280, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'forwards' });
       setTimeout(() => z.remove(), 270);
     } else {
       z.classList.add('closing');
