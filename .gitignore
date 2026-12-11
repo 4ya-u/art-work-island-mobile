@@ -1,0 +1,7 @@
+# 로컬 전용 — GitHub Pages에 올리지 않음
+CLAUDE.md
+.claude/
+__pycache__/
+
+# 구글 클라이언트 비밀 파일 — 절대 올리지 않음(웹앱은 쓰지 않음)
+client_secret*.json

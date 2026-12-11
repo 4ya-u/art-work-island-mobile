@@ -1,0 +1,91 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>아일랜드 모바일 — 드라이브 흉내 시험</title>
+<!-- 구글 없이 드라이브 API를 흉내 내어 받기 · 올리기 흐름을 시험. 이 주소의 앱 저장(localStorage)을 지웠다가 되돌림 -->
+<pre id="out">돌리는 중…</pre>
+<script type="module">
+const saved = { ...localStorage };
+localStorage.clear();
+localStorage.setItem('awi.token', JSON.stringify({ access: 'fake', exp: Date.now() + 3600e3 }));
+
+// ── 흉내 드라이브 ──
+const disk = new Map(); let seq = 0, calls = [], fail401 = false;
+const stamp = () => new Date(Date.now() + seq * 1000).toISOString();
+const realFetch = window.fetch;
+window.fetch = async (url, opts = {}) => {
+  url = String(url);
+  if (!url.includes('googleapis.com')) return realFetch(url, opts);
+  const m = opts.method || 'GET';
+  calls.push(m + ' ' + url.replace(/https:\/\/www\.googleapis\.com/, '').split('&fields')[0]);
+  if (fail401) return new Response('{}', { status: 401 });
+  if (m === 'GET' && url.includes('/drive/v3/files?')) return Response.json({ files: [...disk.values()].map(({ id, name, modifiedTime, body }) => ({ id, name, modifiedTime, size: String(body.length) })) });
+  let r = url.match(/\/drive\/v3\/files\/([^?]+)\?alt=media/);
+  if (m === 'GET' && r) { const f = [...disk.values()].find((x) => x.id === r[1]); return f ? new Response(f.body) : new Response('{}', { status: 404 }); }
+  if (m === 'POST' && url.includes('uploadType=multipart')) {
+    const parts = opts.body.split(/--awi[0-9a-f]+/);
+    const meta = JSON.parse(parts[1].split('\r\n\r\n')[1]); const body = parts[2].split('\r\n\r\n')[1].replace(/\r\n$/, '');
+    const f = { id: 'f' + (++seq), name: meta.name, parents: meta.parents, modifiedTime: stamp(), body }; disk.set(f.name, f);
+    return Response.json({ id: f.id, modifiedTime: f.modifiedTime });
+  }
+  r = url.match(/\/upload\/drive\/v3\/files\/([^?]+)\?uploadType=media/);
+  if (m === 'PATCH' && r) { const f = [...disk.values()].find((x) => x.id === r[1]); f.body = opts.body; f.modifiedTime = stamp(); seq++; return Response.json({ id: f.id, modifiedTime: f.modifiedTime }); }
+  return new Response('{"error":{"message":"모르는 요청"}}', { status: 400 });
+};
+const pcPut = (obj) => { const f = disk.get('pc.json') || { id: 'pc1', name: 'pc.json' }; f.body = JSON.stringify(obj); f.modifiedTime = stamp(); seq++; disk.set('pc.json', f); };
+
+const store = await import('../js/store.js');
+const sync = await import('../js/sync.js');
+const { demoSnapshot } = await import('../js/demo.js');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const out = [], fails = [];
+const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); out.push((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : `\n     got  ${JSON.stringify(got)}\n     want ${JSON.stringify(want)}`)); if (!ok) fails.push(name); };
+
+try {
+  store.reset(); store.set({ mode: 'drive' });
+  await sync.refresh(true);
+  eq('PC 기록 없으면 nopc', sync.getStatus().kind, 'nopc');
+
+  const pc = { ...demoSnapshot(), demo: undefined, app: '0.32.0' };
+  pcPut(pc);
+  await sync.refresh(false);
+  eq('pc.json 받기', [sync.getStatus().kind, store.get().snapshot?.projects?.length, !!store.get().snapshotModified], ['ok', 6, true]);
+
+  const id = store.newMemo(); store.putMemo(id, { text: '폰에서 쓴 메모', color: '#7DE0D9' }); sync.changed();
+  eq('고친 바로 뒤 = 저장 중', sync.getStatus().kind, 'saving');
+  await wait(1900);
+  const ph1 = disk.get('phone.json');
+  eq('phone.json 새로 만듦(앱 폴더)', [!!ph1, ph1?.parents, JSON.parse(ph1.body).ops.length, JSON.parse(ph1.body).ops[0].data.text, sync.getStatus().kind], [true, ['appDataFolder'], 1, '폰에서 쓴 메모', 'ok']);
+
+  store.addEvent({ date: '2026-12-20', title: '폰 일정', start: '10:00', kind: 'note' }); sync.changed();
+  await wait(1900);
+  const ph2 = JSON.parse(disk.get('phone.json').body);
+  eq('두 번째는 같은 파일 고치기(둘 안 생김)', [[...disk.keys()].filter((n) => n === 'phone.json').length, disk.get('phone.json').id === ph1.id, ph2.ops.length, ph2.rev], [1, true, 2, ph2.ops[1].rev]);
+
+  // PC가 처리하고 pc.json을 다시 씀
+  const merged = { ...pc, memos: [{ id: 'pc:99', text: '폰에서 쓴 메모', color: '#7DE0D9', from: id, updatedAt: 'x' }, ...pc.memos], applied: { phoneRev: ph2.rev } };
+  pcPut(merged);
+  await sync.refresh(false);
+  eq('PC가 처리한 작업은 목록에서 빠짐', [store.get().ops.length, store.lists().memos[0].id, store.lists().memos[0].pending], [0, 'pc:99', false]);
+
+  // 폰에서 다시 고치면 pc id로 감
+  store.putMemo('pc:99', { text: '고침', color: null }); sync.changed(); await wait(1900);
+  const ph3 = JSON.parse(disk.get('phone.json').body);
+  eq('PC 항목 고치기는 pc id로', ph3.ops.map((o) => o.op + ':' + o.id + ':' + o.data.text), ['put:pc:99:고침']);
+
+  store.setPrefs({ theme: 'dark', accent: '#B9A6FF', lookAt: new Date().toISOString() }); sync.changed(); await wait(1900);
+  const ph4 = JSON.parse(disk.get('phone.json').body);
+  eq('화면 설정만 바꿔도 phone.json에 look', [ph4.look?.theme, ph4.look?.accent, !!ph4.look?.at, store.needsPush()], ['dark', '#B9A6FF', true, false]);
+
+  calls = []; await sync.refresh(false);
+  eq('pc.json이 안 바뀌었으면 목록만 봄', calls.filter((c) => c.includes('alt=media')).length, 0);
+
+  fail401 = true; await sync.refresh(true);
+  eq('토큰 거절 = 로그인 필요, 토큰 지움', [sync.getStatus().kind, localStorage.getItem('awi.token')], ['login', null]);
+} catch (e) { out.push('FAIL 예외: ' + e.stack); fails.push('예외'); }
+
+localStorage.clear(); for (const [k, v] of Object.entries(saved)) localStorage.setItem(k, v);
+out.unshift(fails.length ? `실패 ${fails.length}개` : `모두 통과(${out.length}개)`);
+document.getElementById('out').textContent = out.join('\n');
+document.title = fails.length ? 'FAIL' : 'PASS';
+</script>

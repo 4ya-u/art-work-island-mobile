@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>아일랜드 모바일 — 시험</title>
+<!-- 로컬 서버로 열기: python -m http.server 8765 → http://localhost:8765/tests/ -->
+<pre id="out">돌리는 중…</pre>
+<script type="module">
+import { mergedLists, withOp, acceptSnapshot } from '../js/store.js';
+import { occursOn, canEdit } from '../js/views/calendar.js';
+import { hm, long, addDays, daysBetween } from '../js/util.js';
+import { tokens, resolveLook } from '../js/theme.js';
+
+const out = [], fails = [];
+const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); out.push((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : `\n     got  ${JSON.stringify(got)}\n     want ${JSON.stringify(want)}`)); if (!ok) fails.push(name); };
+
+const snap = {
+  memos: [{ id: 'pc:1', text: 'a', color: null, updatedAt: 't0' }, { id: 'pc:2', text: 'b', color: null, updatedAt: 't0' }, { id: 'pc:3', text: 'c', from: 'ph:x', updatedAt: 't0' }],
+  events: [{ id: 'pc:9', date: '2026-12-11', title: 'e', kind: 'note' }],
+  applied: { phoneRev: 0 }
+};
+const op = (rev, o) => ({ rev, at: 't' + rev, ...o });
+
+// 합친 모습
+let L = mergedLists(snap, [op(1, { op: 'put', type: 'memo', id: 'ph:new', data: { text: 'new', color: '#7DE0D9' } })]);
+eq('새 메모는 맨 위 · 폰 · 올리는 중', [L.memos[0].id, L.memos[0].text, L.memos[0].phone, L.memos[0].pending, L.memos.length], ['ph:new', 'new', true, true, 4]);
+L = mergedLists(snap, [op(1, { op: 'put', type: 'memo', id: 'pc:1', data: { text: 'A', color: null } })]);
+eq('PC 메모 고치기 — 자리 그대로', [L.memos[0].id, L.memos[0].text, L.memos.length], ['pc:1', 'A', 3]);
+L = mergedLists(snap, [op(1, { op: 'del', type: 'memo', id: 'pc:2' })]);
+eq('지우기', L.memos.map((m) => m.id), ['pc:1', 'pc:3']);
+L = mergedLists(snap, [op(1, { op: 'put', type: 'memo', id: 'ph:x', data: { text: 'C2' } })]);
+eq('폰 id(from)로 PC 항목 고치기 — 둘이 안 생김', [L.memos.length, L.memos[2].id, L.memos[2].text], [3, 'pc:3', 'C2']);
+L = mergedLists(snap, [op(1, { op: 'put', type: 'event', id: 'ph:e', data: { date: '2026-12-12', title: 'x', start: '10:00', kind: 'note' } })]);
+eq('새 일정은 하루짜리 · 반복 없음', [L.events.length, L.events[1].repeat, L.events[1].endDate, L.events[1].readonly], [2, null, null, false]);
+
+// 작업 목록
+let st = { ops: [], rev: 0, pushedRev: 0 };
+st = { ...st, ...withOp(st, { op: 'put', type: 'memo', id: 'ph:a', data: { text: '1' } }, snap) };
+st = { ...st, ...withOp(st, { op: 'put', type: 'memo', id: 'ph:a', data: { text: '12' } }, snap) };
+eq('같은 메모 put은 마지막 하나만', [st.ops.length, st.ops[0].data.text, st.ops[0].rev, st.rev], [1, '12', 2, 2]);
+let st2 = { ...st, ...withOp(st, { op: 'del', type: 'memo', id: 'ph:a' }, snap) };
+eq('안 올린 새 메모 지우기 = 없던 일', [st2.ops.length, st2.rev], [0, 2]);
+st2 = { ...st, pushedRev: 2 }; st2 = { ...st2, ...withOp(st2, { op: 'del', type: 'memo', id: 'ph:a' }, snap) };
+eq('이미 올린 새 메모 지우기 = del 남김', st2.ops.map((o) => o.op + ':' + o.id), ['del:ph:a']);
+st2 = { ...withOp({ ops: [], rev: 5, pushedRev: 5 }, { op: 'del', type: 'memo', id: 'ph:x' }, snap) };
+eq('PC가 아는 폰 메모 지우기 = del 남김', st2.ops.map((o) => o.op + ':' + o.id + ':' + o.rev), ['del:ph:x:6']);
+const acc = acceptSnapshot({ ops: [op(3, {}), op(4, {}), op(5, {})] }, { applied: { phoneRev: 4 } });
+eq('PC가 처리한 rev까지 빼기', acc.ops.map((o) => o.rev), [5]);
+
+// 일정 날짜
+const rep = { date: '2026-12-04', repeat: { days: '5', until: '2026-12-25', skip: ['2026-12-18'] } };
+eq('매주 금요일 반복', ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25', '2027-01-01', '2026-11-27', '2026-12-10'].map((d) => occursOn(rep, d)), [true, true, false, true, false, false, false]);
+const multi = { date: '2026-12-10', endDate: '2026-12-12' };
+eq('여러 날 일정', ['2026-12-09', '2026-12-10', '2026-12-12', '2026-12-13'].map((d) => occursOn(multi, d)), [false, true, true, false]);
+eq('폰에서 고칠 수 있는 일정', [canEdit({ date: 'a' }), canEdit(rep), canEdit(multi), canEdit({ readonly: true }), canEdit({ groupId: 3 })], [true, false, false, false, false]);
+
+// 도구
+eq('시간 표시', [hm(0), hm(3599), hm(9420), long(0), long(1200), long(3600), long(3900)], ['0:00', '1:00', '2:37', '0분', '20분', '1시간', '1시간 5분']);
+eq('날짜 계산(달 · 해 넘김)', [addDays('2026-12-31', 1), addDays('2026-03-01', -1), daysBetween('2026-12-11', '2026-12-14')], ['2027-01-01', '2026-02-28', 3]);
+eq('강조색 파생(아일랜드와 같은 식)', [tokens(false, '#7DE0D9').accentD, tokens(false, '#B9A6FF').onAccent, tokens(true, '#B9A6FF').a2], ['#3FC2B8', '#1B1B1D', 'rgba(185,166,255,0.32)']);
+
+// 화면 설정 — 늦게 바꾼 쪽
+const pcL = { theme: 'dark', accent: '#b9a6ff', at: '2026-12-11T10:00:00+09:00' };
+const pick = (prefs, pc) => { const r = resolveLook(prefs, pc); return r.theme + ' ' + r.accent; };
+eq('화면 설정: 늦게 바꾼 쪽', [
+  pick({ theme: 'light', accent: '#7DE0D9', lookAt: null }, pcL),                          // 폰에서 안 바꿈 → PC
+  pick({ theme: 'light', accent: '#7DE0D9', lookAt: '2026-12-11T10:05:00+09:00' }, pcL),   // 폰이 나중
+  pick({ theme: 'light', accent: '#7DE0D9', lookAt: '2026-12-11T00:59:00Z' }, pcL),        // 폰이 먼저(시간대 달라도)
+  pick({ theme: 'light', accent: '#7DE0D9', lookAt: '2026-12-11T10:05:00+09:00' }, { theme: 'dark', accent: '#8FB8FF' }),   // PC에 at 없음
+  pick({ theme: 'system', accent: '#7DE0D9', lookAt: null }, null)
+], ['dark #B9A6FF', 'light #7DE0D9', 'dark #B9A6FF', 'light #7DE0D9', 'system #7DE0D9']);
+
+out.unshift(fails.length ? `실패 ${fails.length}개` : `모두 통과(${out.length}개)`);
+document.getElementById('out').textContent = out.join('\n');
+document.title = fails.length ? 'FAIL' : 'PASS';
+</script>

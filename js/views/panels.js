@@ -69,6 +69,7 @@ export function chip(st, ctx) {
     case 'nopc': return { cls: 'plain', icon: I.pc, text: 'PC 기다리는 중', banner: '드라이브에 아직 PC 기록이 없어요. PC 아일랜드 › 설정 › 모바일 연동에서 같은 계정으로 이어 주세요.' };
     default: break;
   }
+  if (!ctx.mode) return { cls: 'plain', icon: I.key, text: '연결 전' };   // 첫 화면을 아직 안 끝냄
   const w = ctx.writtenAt;
   if (w && Date.now() - new Date(w) > 86400000) {
     const d = Math.floor((Date.now() - new Date(w)) / 86400000), dt = new Date(w);
