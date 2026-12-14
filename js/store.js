@@ -5,6 +5,7 @@ import { isoNow, uuid } from './util.js';
 const KEY = 'awi.v1';
 const FRESH = () => ({
   mode: null,              // null(처음) | 'demo'(예시 데이터) | 'drive'(구글 드라이브)
+  phoneId: uuid(),         // 이 폰의 작업 번호 묶음 이름 — rev를 0부터 다시 셀 때마다 새로(PC가 처리한 번호를 0으로 돌림)
   snapshot: null,          // 마지막으로 받은 pc.json
   snapshotModified: null,  // 그 파일의 드라이브 modifiedTime(바뀌었는지 볼 때)
   ops: [],                 // 아직 PC가 처리 안 한 작업
@@ -23,7 +24,11 @@ const listeners = new Set();
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (raw && typeof raw === 'object') { const f = FRESH(); return { ...f, ...raw, prefs: { ...f.prefs, ...(raw.prefs || {}) } }; }
+    if (raw && typeof raw === 'object') {
+      const f = FRESH(), s = { ...f, ...raw, phoneId: raw.phoneId || f.phoneId, prefs: { ...f.prefs, ...(raw.prefs || {}) } };
+      if (!raw.phoneId) localStorage.setItem(KEY, JSON.stringify(s));   // phoneId 전에 쓰던 폰 — 한 번 정하고 계속 씀
+      return s;
+    }
   } catch (e) { /* 깨진 저장 — 새로 시작 */ }
   return FRESH();
 }
@@ -73,8 +78,11 @@ export function withOp(state, op, snapshot) {
   return { ops: ops.concat([{ ...op, rev, at: op.at || isoNow() }]), rev };
 }
 
-// pc.json을 받았을 때 — PC가 처리한 작업은 목록에서 뺌
+// pc.json을 받았을 때 — PC가 처리한 작업은 목록에서 뺌.
+// PC가 마지막으로 본 폰(applied.phoneId)이 지금 내 것과 다르면 그 번호는 옛 묶음 것이라 하나도 안 뺌(없으면 옛 PC — 지금처럼)
 export function acceptSnapshot(state, snapshot) {
+  const seen = snapshot?.applied?.phoneId;
+  if (seen && seen !== state.phoneId) return { snapshot, ops: state.ops };
   const done = snapshot?.applied?.phoneRev || 0;
   return { snapshot, ops: state.ops.filter((o) => o.rev > done) };
 }
@@ -96,9 +104,10 @@ export function addEvent({ date, title, start, kind }) {
 }
 export function delEvent(id) { pushOp({ op: 'del', type: 'event', id }); }
 
+export const newPhoneId = () => uuid();
 export function onSnapshot(snapshot, modified) { set({ ...acceptSnapshot(S, snapshot), snapshotModified: modified ?? S.snapshotModified, lastPull: isoNow() }); }
 export function phoneFile() {
-  const f = { v: 1, writtenAt: isoNow(), rev: S.rev, ops: S.ops };
+  const f = { v: 1, writtenAt: isoNow(), phoneId: S.phoneId, rev: S.rev, ops: S.ops };
   if (S.prefs.lookAt) f.look = { theme: S.prefs.theme, accent: S.prefs.accent, at: S.prefs.lookAt };
   return f;
 }

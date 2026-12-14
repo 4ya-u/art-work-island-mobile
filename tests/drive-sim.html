@@ -57,13 +57,15 @@ try {
   const ph1 = disk.get('phone.json');
   eq('phone.json 새로 만듦(앱 폴더)', [!!ph1, ph1?.parents, JSON.parse(ph1.body).ops.length, JSON.parse(ph1.body).ops[0].data.text, sync.getStatus().kind], [true, ['appDataFolder'], 1, '폰에서 쓴 메모', 'ok']);
 
+  eq('phone.json에 이 폰의 phoneId', [!!store.get().phoneId, JSON.parse(ph1.body).phoneId === store.get().phoneId], [true, true]);
+
   store.addEvent({ date: '2026-12-20', title: '폰 일정', start: '10:00', kind: 'note' }); sync.changed();
   await wait(1900);
   const ph2 = JSON.parse(disk.get('phone.json').body);
   eq('두 번째는 같은 파일 고치기(둘 안 생김)', [[...disk.keys()].filter((n) => n === 'phone.json').length, disk.get('phone.json').id === ph1.id, ph2.ops.length, ph2.rev], [1, true, 2, ph2.ops[1].rev]);
 
   // PC가 처리하고 pc.json을 다시 씀
-  const merged = { ...pc, memos: [{ id: 'pc:99', text: '폰에서 쓴 메모', color: '#7DE0D9', from: id, updatedAt: 'x' }, ...pc.memos], applied: { phoneRev: ph2.rev } };
+  const merged = { ...pc, memos: [{ id: 'pc:99', text: '폰에서 쓴 메모', color: '#7DE0D9', from: id, updatedAt: 'x' }, ...pc.memos], applied: { phoneRev: ph2.rev, phoneId: store.get().phoneId } };
   pcPut(merged);
   await sync.refresh(false);
   eq('PC가 처리한 작업은 목록에서 빠짐', [store.get().ops.length, store.lists().memos[0].id, store.lists().memos[0].pending], [0, 'pc:99', false]);
@@ -79,6 +81,31 @@ try {
 
   calls = []; await sync.refresh(false);
   eq('pc.json이 안 바뀌었으면 목록만 봄', calls.filter((c) => c.includes('alt=media')).length, 0);
+
+  // 폰이 번호를 0부터 다시 셈(로그아웃 뒤 다시 들어옴 등) — pc.json은 아직 옛 묶음의 'rev 3까지 처리'
+  const oldId = store.get().phoneId;
+  store.set({ phoneId: store.newPhoneId(), ops: [], rev: 0, pushedRev: 0 });
+  store.putMemo(store.newMemo(), { text: '다시 쓴 메모', color: null }); sync.changed(); await wait(1900);
+  const ph5 = JSON.parse(disk.get('phone.json').body);
+  await sync.refresh(true);
+  eq('새 phoneId · PC가 옛 묶음만 봤으면 작업을 안 지움', [ph5.phoneId !== oldId, ph5.ops.map((o) => o.rev), store.get().ops.length, store.lists().memos[0].text], [true, [2], 1, '다시 쓴 메모']);
+
+  // 그림 — PC가 같은 이름 파일을 고치면(modifiedTime만 바뀜) 켜 둔 채로도 새 그림
+  await caches.delete('awi-art');
+  const pic = (name, body) => { const f = disk.get(name) || { id: 'g' + (++seq), name }; f.body = body; f.modifiedTime = stamp(); seq++; disk.set(name, f); };
+  const urlText = async (u) => (u ? (await fetch(u)).text() : null);
+  pic('thumb-1.jpg', 'A1'); pic('preview-1.jpg', 'P1');
+  const snapPic = JSON.parse(disk.get('pc.json').body);
+  snapPic.projects[0] = { ...snapPic.projects[0], thumb: 'thumb-1.jpg', preview: 'preview-1.jpg' };
+  pcPut(snapPic); await sync.refresh(false); await wait(300);
+  const t1 = await urlText(sync.thumbUrls['thumb-1.jpg']), p1 = await urlText(await sync.previewUrl('preview-1.jpg'));
+  pic('thumb-1.jpg', 'A2'); pic('preview-1.jpg', 'P2');
+  await sync.refresh(false); await wait(300);
+  const t2 = await urlText(sync.thumbUrls['thumb-1.jpg']), p2 = await urlText(await sync.previewUrl('preview-1.jpg'));
+  const artKeys = (await (await caches.open('awi-art')).keys()).filter((r) => r.url.includes('thumb-1.jpg'));
+  calls = []; await sync.refresh(false); await wait(300); await sync.previewUrl('preview-1.jpg');
+  eq('그림: 같은 이름이 바뀌면 새로 받음 · 옛 판 캐시는 버림 · 안 바뀌면 다시 안 받음',
+    [t1, t2, p1, p2, artKeys.length, calls.filter((c) => /\/files\/g\d+\?alt=media/.test(c)).length], ['A1', 'A2', 'P1', 'P2', 1, 0]);
 
   fail401 = true; await sync.refresh(true);
   eq('토큰 거절 = 로그인 필요, 토큰 지움', [sync.getStatus().kind, localStorage.getItem('awi.token')], ['login', null]);

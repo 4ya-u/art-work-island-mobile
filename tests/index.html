@@ -44,6 +44,10 @@ st2 = { ...withOp({ ops: [], rev: 5, pushedRev: 5 }, { op: 'del', type: 'memo', 
 eq('PC가 아는 폰 메모 지우기 = del 남김', st2.ops.map((o) => o.op + ':' + o.id + ':' + o.rev), ['del:ph:x:6']);
 const acc = acceptSnapshot({ ops: [op(3, {}), op(4, {}), op(5, {})] }, { applied: { phoneRev: 4 } });
 eq('PC가 처리한 rev까지 빼기', acc.ops.map((o) => o.rev), [5]);
+const ops3 = [op(1, {}), op(2, {})];
+eq('phoneId: PC가 본 게 내 것이면 처리한 만큼 빼기', acceptSnapshot({ phoneId: 'A', ops: ops3 }, { applied: { phoneRev: 2, phoneId: 'A' } }).ops.length, 0);
+eq('phoneId: PC가 본 게 옛 묶음이면 하나도 안 빼기', acceptSnapshot({ phoneId: 'B', ops: ops3 }, { applied: { phoneRev: 2, phoneId: 'A' } }).ops.map((o) => o.rev), [1, 2]);
+eq('phoneId: 옛 PC(phoneId 없음)는 지금처럼', acceptSnapshot({ phoneId: 'B', ops: ops3 }, { applied: { phoneRev: 1 } }).ops.map((o) => o.rev), [2]);
 
 // 일정 날짜
 const rep = { date: '2026-12-04', repeat: { days: '5', until: '2026-12-25', skip: ['2026-12-18'] } };

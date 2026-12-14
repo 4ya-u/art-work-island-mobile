@@ -16,13 +16,19 @@ function setStatus(kind, msg = '') { status = { kind, msg, at: Date.now() }; lis
 let files = null;              // 이름 → { id, modifiedTime, size }
 let pushTimer = 0, pollTimer = 0, busy = null;
 export const thumbUrls = {};   // 그림 이름 → objectURL
+const urlMod = {};             // 그림 이름 → 그 objectURL을 만든 파일의 modifiedTime(PC가 그림을 고치면 이름은 그대로, 이것만 바뀜)
+function setUrl(name, blob, mod) {
+  if (thumbUrls[name]) URL.revokeObjectURL(thumbUrls[name]);
+  urlMod[name] = mod;
+  return (thumbUrls[name] = URL.createObjectURL(blob));
+}
 export const folderBytes = () => (files ? Object.values(files).reduce((a, f) => a + Number(f.size || 0), 0) : null);
 
 const isDemo = () => store.get().mode === 'demo';
 const pending = () => store.get().ops.length;
 
 export function startDemo() {
-  store.set({ mode: 'demo', snapshot: demoSnapshot(), snapshotModified: 'demo', ops: [], rev: 0, pushedRev: 0, lastPull: new Date().toISOString() });
+  store.set({ mode: 'demo', phoneId: store.newPhoneId(), snapshot: demoSnapshot(), snapshotModified: 'demo', ops: [], rev: 0, pushedRev: 0, lastPull: new Date().toISOString() });
   setStatus('demo');
 }
 
@@ -99,15 +105,17 @@ async function loadThumbs() {
   for (const name of names) {
     const f = files[name];
     if (!f) continue;
-    const key = './__art/' + encodeURIComponent(name) + '?m=' + encodeURIComponent(f.modifiedTime);
+    if (thumbUrls[name] && urlMod[name] === f.modifiedTime) continue;
+    const base = './__art/' + encodeURIComponent(name) + '?m=', key = base + encodeURIComponent(f.modifiedTime);
     try {
       let res = await cache.match(key);
       if (!res) {
         const blob = await drive.readBlob(f.id);
         res = new Response(blob, { headers: { 'Content-Type': blob.type || 'image/jpeg' } });
         await cache.put(key, res.clone());
+        for (const old of await cache.keys()) if (old.url.includes(base.slice(1)) && !old.url.endsWith(key.slice(1))) await cache.delete(old);   // 옛 판은 버림
       }
-      if (!thumbUrls[name]) { thumbUrls[name] = URL.createObjectURL(await res.blob()); got = true; }
+      setUrl(name, await res.blob(), f.modifiedTime); got = true;
     } catch (e) { console.warn('그림', name, e); }
   }
   if (got) store.set({}, {});                    // 화면 다시 그리기
@@ -116,12 +124,11 @@ async function loadThumbs() {
 // 크게 보기용 그림 — 누를 때 받음
 export async function previewUrl(name) {
   if (!name || isDemo()) return null;
-  if (thumbUrls[name]) return thumbUrls[name];
   if (!files) await refreshList();
   const f = files[name];
-  if (!f) return null;
-  const blob = await drive.readBlob(f.id);
-  return (thumbUrls[name] = URL.createObjectURL(blob));
+  if (!f) return thumbUrls[name] || null;
+  if (thumbUrls[name] && urlMod[name] === f.modifiedTime) return thumbUrls[name];
+  return setUrl(name, await drive.readBlob(f.id), f.modifiedTime);
 }
 
 // 앱 시작 · 앞으로 올 때 · 1분마다

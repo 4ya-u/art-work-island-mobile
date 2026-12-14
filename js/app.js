@@ -444,7 +444,7 @@ function boot() {
   const wasSilent = Date.now() - silentTried < 120_000;
 
   if (back?.ok) {
-    if (S.mode !== 'drive') store.set({ mode: 'drive', snapshot: null, snapshotModified: null, ops: [], rev: 0, pushedRev: 0 });
+    if (S.mode !== 'drive') store.set({ mode: 'drive', phoneId: store.newPhoneId(), snapshot: null, snapshotModified: null, ops: [], rev: 0, pushedRev: 0 });
     if (!store.get().startDone) { ui.start = 2; ui.checking = true; sync.refresh(true).then(() => { ui.checking = false; ui.start = store.get().snapshot ? 3 : 2; render(); }); }
   } else if (back?.error && !wasSilent) {
     ui.loginError = back.error === 'access_denied' ? '로그인을 취소했어요. 다시 눌러 주세요.' : back.error === 'scope' ? '드라이브 권한을 허락해야 이어져요.' : '로그인하지 못했어요(' + back.error + ').';
