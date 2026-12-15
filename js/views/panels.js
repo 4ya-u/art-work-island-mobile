@@ -82,6 +82,17 @@ const refreshBtn = (r) => r === 'busy' ? `<button class="ghost busy" disabled ar
   : r === 'fail' ? `<button class="ghost fail" data-act="refresh" aria-live="polite">${I.err}못 받았어요 · 다시</button>`
   : `<button class="ghost" data-act="refresh">${I.sync}지금 다시 받기</button>`;
 
+// 1024씩 넘으면 윗 단위로: 10 아래는 소수 한 자리(1.5 MB), 그 위는 정수(340 KB)
+export function size(b) {
+  const u = ['B', 'KB', 'MB', 'GB'];
+  let n = b, i = 0;
+  for (;;) {
+    const r = n < 10 && i ? Math.round(n * 10) / 10 : Math.round(n);
+    if (r < 1024 || i === u.length - 1) return r + ' ' + u[i];
+    n /= 1024; i++;
+  }
+}
+
 export function syncSheet(st, ctx) {
   const c = chip(st, ctx);
   const head = st.kind === 'demo' ? ['예시 데이터로 보는 중', '고친 것은 이 폰에만 남아요', '']
@@ -96,7 +107,7 @@ export function syncSheet(st, ctx) {
     ['이 폰 → 드라이브', ctx.lastPush ? rel(ctx.lastPush) : '아직 없음'],
     ['PC → 드라이브', ctx.writtenAt ? ago(ctx.writtenAt) + (pcOn ? ' · PC 켜져 있음' : '') : '아직 없음'],
     ['계정', ctx.mode === 'demo' ? '예시 데이터(로그인 안 함)' : ctx.hasToken ? '구글 계정 · 연결됨' : '로그인 필요'],
-    ...(ctx.bytes != null ? [['드라이브 앱 폴더', ctx.bytes < 1024 ? ctx.bytes + ' B' : Math.round(ctx.bytes / 1024) + ' KB']] : [])
+    ...(ctx.bytes != null ? [['드라이브 앱 폴더', size(ctx.bytes)]] : [])
   ];
   const lk = ctx.look;
   const mine = `
