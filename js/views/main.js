@@ -34,7 +34,7 @@ export function liveExtra(snap) {
 }
 
 // PC 기록이 3분 넘게 멈췄으면(PC 꺼짐 · 잠듦) '그리는 중'으로 보지 않음
-const liveNow = (snap) => !!snap?.now && (snap.demo || Date.now() - new Date(snap.writtenAt).getTime() < LIVE_LIMIT);
+export const liveNow = (snap) => !!snap?.now && (snap.demo || Date.now() - new Date(snap.writtenAt).getTime() < LIVE_LIMIT);
 
 export function render(snap, ui) {
   if (!snap) return `<div class="empty">아직 PC 기록이 없어요</div>`;

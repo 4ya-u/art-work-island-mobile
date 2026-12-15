@@ -8,6 +8,7 @@ import { mergedLists, withOp, acceptSnapshot } from '../js/store.js';
 import { occursOn, canEdit } from '../js/views/calendar.js';
 import { hm, long, addDays, daysBetween } from '../js/util.js';
 import { tokens, resolveLook } from '../js/theme.js';
+import { parse as frParse, view as frView, people as frPeople, weekStart } from '../js/friends.js';
 
 const out = [], fails = [];
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); out.push((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : `\n     got  ${JSON.stringify(got)}\n     want ${JSON.stringify(want)}`)); if (!ok) fails.push(name); };
@@ -71,6 +72,23 @@ eq('화면 설정: 늦게 바꾼 쪽', [
   pick({ theme: 'light', accent: '#7DE0D9', lookAt: '2026-12-11T10:05:00+09:00' }, { theme: 'dark', accent: '#8FB8FF' }),   // PC에 at 없음
   pick({ theme: 'system', accent: '#7DE0D9', lookAt: null }, null)
 ], ['dark #B9A6FF', 'light #7DE0D9', 'dark #B9A6FF', 'light #7DE0D9', 'system #7DE0D9']);
+
+// 친구(docs/sync-format.md '친구') — 2026-12-16 수요일 21:00 기준
+const NOW = new Date(2026, 11, 16, 21, 0, 0);
+eq('친구: 그 주 일요일', [weekStart('2026-12-16'), weekStart('2026-12-13'), weekStart('2027-01-02')], ['2026-12-13', '2026-12-13', '2026-12-27']);
+const fd = frParse('﻿' + JSON.stringify({ v: 1, name: '  사에\n ', day: '2026-12-16', weekStart: '2026-12-13', today: 5400.7, week: [3600, -5, 'x', 5400], drawing: true, at: new Date(NOW - 5 * 60e3).toISOString() }));
+eq('친구: 파일 읽기(이름 다듬기 · 음수/글자는 0)', [fd.name, fd.today, fd.week], ['사에', 5400, [3600, 0, 0, 5400]]);
+let fthrow = 0; for (const bad of ['[]', '{"name":"x"}', 'nope']) { try { frParse(bad); } catch (e) { fthrow++; } }
+eq('친구: 모양이 틀리면 못 읽음', fthrow, 3);
+eq('친구: 같은 날 · 같은 주 · 5분 전', [frView(fd, NOW).today, frView(fd, NOW).week.length, frView(fd, NOW).drawing], [5400, 4, true]);
+eq('친구: 다음 날이면 오늘 0 · 10분 넘으면 그리는 중 아님', [frView(fd, new Date(2026, 11, 17, 9)).today, frView(fd, new Date(2026, 11, 17, 9)).week.length, frView(fd, new Date(2026, 11, 16, 21, 6)).drawing], [0, 4, false]);
+eq('친구: 다음 주면 이번 주 비움', frView(fd, new Date(2026, 11, 20, 9)).week, []);
+const fsnap = { today: { date: '2026-12-16', sec: 600 }, stats: { days: [{ date: '2026-12-13', sec: 100 }, { date: '2026-12-15', sec: 300 }, { date: '2026-12-16', sec: 500 }] },
+  friends: { me: '', list: [{ code: 'A'.repeat(28), alias: '민' }, { code: 'B'.repeat(28), alias: '' }, { code: 'C'.repeat(28), alias: '' }] } };
+const P = frPeople(fsnap, { ['A'.repeat(28)]: { d: fd }, ['B'.repeat(28)]: { error: '코드를 찾을 수 없어요' } }, { now: NOW, extra: 60, live: true });
+eq('친구: 나는 pc.json으로(이번 주 · 오늘 + 더 그린 것)', [P.list[0].name, P.list[0].today, P.list[0].week, P.list[0].drawing], ['나', 660, [100, 0, 300, 660], true]);
+eq('친구: 붙인 이름이 이김 · 못 읽은 친구는 따로', [P.list.length, P.list[1].name, P.missing.map((m) => m.name + ':' + m.error)], [2, '민', ['친구:코드를 찾을 수 없어요', '친구:읽는 중']]);
+eq('친구: 친구 기능이 꺼져 있으면 아무도 없음', frPeople({ ...fsnap, friends: undefined }, {}, { now: NOW }).list.length, 0);
 
 out.unshift(fails.length ? `실패 ${fails.length}개` : `모두 통과(${out.length}개)`);
 document.getElementById('out').textContent = out.join('\n');

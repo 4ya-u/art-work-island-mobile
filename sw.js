@@ -1,10 +1,10 @@
 // 오프라인에서도 열리게 — 앱 파일만 보관(구글 · 드라이브 요청은 건드리지 않음)
 // 앱 파일을 바꾸면 VERSION을 올릴 것(그래야 폰이 새 파일을 받음)
-const VERSION = 'awi-20261215-102538';
+const VERSION = 'awi-20261215-111016';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/store.js', 'js/sync.js', 'js/drive.js', 'js/config.js', 'js/theme.js', 'js/util.js', 'js/icons.js', 'js/demo.js', 'js/motion.js',
-  'js/views/main.js', 'js/views/calendar.js', 'js/views/memo.js', 'js/views/stats.js', 'js/views/panels.js', 'js/views/zoom.js',
+  'js/app.js', 'js/store.js', 'js/sync.js', 'js/drive.js', 'js/config.js', 'js/theme.js', 'js/util.js', 'js/icons.js', 'js/demo.js', 'js/motion.js', 'js/friends.js',
+  'js/views/main.js', 'js/views/calendar.js', 'js/views/memo.js', 'js/views/stats.js', 'js/views/panels.js', 'js/views/zoom.js', 'js/views/friends.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 

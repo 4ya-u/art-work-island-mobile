@@ -9,13 +9,15 @@ import * as mainView from './views/main.js';
 import * as calView from './views/calendar.js';
 import * as memoView from './views/memo.js';
 import * as statsView from './views/stats.js';
+import * as friendsView from './views/friends.js';
+import * as friends from './friends.js';
 import * as panels from './views/panels.js';
 import { openZoom } from './views/zoom.js';
 import { calm, EASE, pressFx, pressEcho, ghostOut, segsBefore, segsAfter, keysOf, popNew, pressedOf, popPressed, slideIn, clipOf, CLIP_FULL } from './motion.js';
 
 const $ = (s) => document.querySelector(s);
-const TABS = ['main', 'cal', 'memo', 'stats'];
-const TITLES = { main: '프로젝트', cal: '캘린더', memo: '메모', stats: '통계' };
+const TABS = ['main', 'cal', 'memo', 'stats', 'friends'];   // 친구는 PC에서 친구 기능을 켰을 때만(pc.json friends)
+const TITLES = { main: '프로젝트', cal: '캘린더', memo: '메모', stats: '통계', friends: '친구' };
 
 const ui = {
   tab: TABS.includes(localStorage.getItem('awi.tab')) ? localStorage.getItem('awi.tab') : 'main',
@@ -149,6 +151,7 @@ function head() {
   if (ui.tab === 'main') sub = `<div class="sub-note">${I.lock}<span>보기만 — 고치기는 PC 아일랜드에서</span></div>`;
   else if (ui.tab === 'cal') sub = `<div class="sub-note edit">${I.pen}<span>편집 가능 — 드라이브에 바로 저장돼요</span></div>`;
   else if (ui.tab === 'memo') sub = `<div class="sub-note edit">${I.pen}<span>편집 가능 — 쓰는 대로 저장돼요</span></div><button class="cta" data-act="memo-new">${I.plus}새 메모</button>`;
+  else if (ui.tab === 'friends') sub = `<div class="sub-note">${I.lock}<span>보기만 — 친구 PC가 올린 기록</span></div>`;
   else {
     const m = ui.statsMode === 'month';
     sub = `<div class="sub-note">${I.lock}<span>보기만 — PC가 잰 기록</span></div>
@@ -166,6 +169,10 @@ function body() {
   if (ui.tab === 'main') return mainView.render(snap, { view: S.prefs.view });
   if (ui.tab === 'cal') return calView.render(snap, L.events, ui);
   if (ui.tab === 'memo') return memoView.render(L.memos, ui);
+  if (ui.tab === 'friends') {
+    const P = friends.people(snap, friends.dataFor(snap), { extra: mainView.liveExtra(snap), live: mainView.liveNow(snap) });
+    return friendsView.render(snap, P, { keyless: !friends.configured(), readAt: friends.lastRead(), demo: !!snap?.demo });
+  }
   return statsView.render(snap, ui);
 }
 
@@ -174,6 +181,11 @@ const typing = () => { const a = document.activeElement; return !!(a && a.closes
 let shownTab = null;
 function render() {
   applyTheme();
+  // 친구 탭 — PC에서 친구 기능을 켰을 때만. 꺼졌는데 친구 탭에 있으면 프로젝트로
+  const frOn = !!friends.friendsOf(store.get().snapshot);
+  if (!frOn && ui.tab === 'friends') ui.tab = 'main';
+  const tabs = $('#tabs'), frBtn = tabs.querySelector('[data-tab="friends"]');
+  if (frBtn.hidden === frOn) { frBtn.hidden = !frOn; tabs.classList.toggle('five', frOn); }
   // 헤더 — 칩 · 띠가 바뀌면 살짝 움직임, 고른 칸 표시는 미끄러짐
   const hd = $('#head'), chip0 = hd.querySelector('.chip')?.textContent, ban0 = hd.querySelector('.banner')?.textContent;
   const hSeg = segsBefore(hd), hPr = pressedOf(hd);
@@ -201,7 +213,7 @@ function render() {
   sc.classList.toggle('locked', ui.tab === 'memo' && !!ui.memoOpen);   // 메모가 화면을 덮는 동안 뒤는 안 움직임
   // 아래 탭 — 표시는 다시 그리지 않고 옮기기만 해서 미끄러지게
   const i = TABS.indexOf(ui.tab);
-  $('#tabs .tab-ind').style.transform = `translateX(${i * 78}px)`;
+  $('#tabs .tab-ind').style.transform = `translateX(${i * (frOn ? 66 : 78)}px)`;   // 칸 폭 + 틈 2(app.css #tabs)
   document.querySelectorAll('#tabs button').forEach((b) => { if (b.dataset.tab === ui.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   // 판
   const S = store.get();
@@ -256,6 +268,13 @@ function growStats() {
   document.querySelectorAll('#scroll .hours i').forEach((c, i) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 100 + i * 12, fill: 'backwards' }));
 }
 
+// 친구 — 막대가 자라고 표 칸이 차례로
+function growFriends() {
+  if (calm()) return;
+  document.querySelectorAll('#scroll .ftrow u s').forEach((b, i) => b.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 620, delay: 80 + i * 45, easing: EASE, fill: 'backwards' }));
+  document.querySelectorAll('#scroll .fwtab td.c').forEach((c, i) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 120 + i * 6, fill: 'backwards' }));
+}
+
 function startCtx() {
   const S = store.get(), snap = S.snapshot, L = store.lists();
   const month = ymd(new Date()).slice(0, 7);
@@ -300,6 +319,7 @@ const ACTS = {
     slideIn($('#scroll').children, { dx: 26 * d, dy: 0, ms: 380 });   // 누른 탭 쪽에서 밀려 들어옴
     slideIn($('#head').querySelectorAll('h1, .sub'), { dx: 12 * d, dy: 0, ms: 320 });
     if (ui.tab === 'stats') growStats();
+    if (ui.tab === 'friends') { growFriends(); friends.refresh(store.get().snapshot); }
   },
   view: (el) => { if (store.get().prefs.view === el.dataset.v) return; store.setPrefs({ view: el.dataset.v }); slideIn($('#scroll').querySelectorAll('.pcard, .prow'), { dy: 8, ms: 300, stagger: 18 }); },
   project: (el) => { ui.sheet = { kind: 'project', id: el.dataset.id }; render(); },
@@ -461,6 +481,7 @@ function boot() {
   pressFx();
   store.subscribe(() => render());
   sync.onStatus(() => render());
+  friends.onChange(() => { if (ui.tab === 'friends' && !typing()) render(); });
   onSystemThemeChange(() => { lookKey = ''; render(); });
   calSwipe();
   sheetDrag();
@@ -482,6 +503,11 @@ function boot() {
     }
   }, 1000);
   setInterval(() => { if (!typing() && !ui.sheet) render(); }, 30_000);   // '3분 전' 같은 글자
+  // 친구 — 친구 탭을 보는 동안만 읽음(2분 간격은 friends.js가 지킴)
+  const frTick = () => { if (ui.tab === 'friends' && document.visibilityState === 'visible') friends.refresh(store.get().snapshot); };
+  setInterval(frTick, 20_000);
+  document.addEventListener('visibilitychange', frTick);
+  frTick();
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch((e) => console.warn('오프라인 준비 못 함', e));
 }

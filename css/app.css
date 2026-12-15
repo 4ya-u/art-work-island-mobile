@@ -262,6 +262,8 @@ html.zooming, html.zooming body { background: #000; }
 #tabs button { position: relative; width: 76px; height: 52px; border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: var(--text2); transition: color .25s; text-align: center; }
 #tabs button[aria-current="page"] { color: var(--text); font-weight: 700; }
 body.no-tabs #tabs { display: none; }
+#tabs button[hidden] { display: none; }
+#tabs.five button, #tabs.five .tab-ind { width: 64px; }   /* 친구 탭이 있으면 다섯 칸 — 칸 64 + 틈 2(app.js 표시 옮김 66) */
 
 /* 첫 화면 */
 #start:empty { display: none; }
@@ -347,3 +349,41 @@ body.no-tabs #tabs { display: none; }
 .bars .b { transform-origin: bottom; } .byp .r .bar i, .goal i { transform-origin: left; }
 /* 화면 설정이 바뀔 때 색 넘어가는 시간 */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
+
+/* 친구(views/friends.js) — PC 아일랜드 friends.css를 폰 폭에 맞춤. 그리는 중 점 · 오늘 막대 · 이번 주 강조 표 */
+.frcard { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+.frdot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-d); animation: live 1.8s ease-in-out infinite; }
+.ftrow { display: grid; grid-template-columns: 16px 76px minmax(0, 1fr) 40px; align-items: center; gap: 10px; min-height: 36px; font-size: 13px; }
+.ftrow + .ftrow { border-top: 1px solid var(--line); }
+.frcard b { font-weight: 500; }
+.ftrow > b, .fwtab td.nm b { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* 끝 흐림은 오른쪽 여백(12px) 안에서만 — 짧은 이름은 안 흐려지고, 넘치는 이름만 흐려짐 */
+.ftrow > b span, .fwtab td.nm b span { white-space: nowrap; overflow: hidden; padding-right: 12px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent); }
+.frcard .me b { font-weight: 700; }
+.ftrow u { display: block; height: 8px; border-radius: 4px; background: var(--hi); overflow: hidden; }
+.ftrow u s { display: block; height: 100%; border-radius: 4px; background: var(--text2); opacity: .45; transform-origin: left; transition: width .5s var(--ease); }
+.ftrow.me u s { background: var(--accent); opacity: 1; }
+.ftrow em { font-style: normal; font-size: 12.5px; color: var(--text2); text-align: right; }
+.rk { color: var(--text2); opacity: .7; font-size: 11px; text-align: center; }
+.me .rk { color: var(--text); opacity: 1; font-weight: 700; }
+.frcard .chart-head b { font-weight: 700; }
+.fwtab { width: 100%; border-collapse: separate; border-spacing: 3px; margin: 4px -3px 0; width: calc(100% + 6px); table-layout: fixed; font-size: 11px; }
+.fwtab th { font-size: 11px; font-weight: 500; color: var(--text2); padding: 0 0 2px; }
+.fwtab th.t { color: var(--text); font-weight: 700; }
+.fwtab th.nm { width: 60px; } .fwtab th.sum { width: 38px; text-align: right; }
+.fwtab td { height: 30px; padding: 0; }
+.fwtab td.nm b { font-size: 12.5px; }
+.fwtab td.c { text-align: center; border-radius: 7px; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+.fwtab td.c.l0 { background: var(--hi); color: var(--text2); opacity: .8; }
+.fwtab td.c.t { box-shadow: inset 0 0 0 1.5px var(--text2); }
+.fwtab td.c.fut { box-shadow: inset 0 0 0 1px var(--line); }
+.fwtab td.sum { text-align: right; font-weight: 600; font-size: 11.5px; }
+.fwtab tr.me td.nm { background: var(--a1); border-radius: 7px; padding-left: 4px; }
+.l1 { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.l2 { background: color-mix(in srgb, var(--accent) 38%, transparent); }
+.l3 { background: color-mix(in srgb, var(--accent) 64%, transparent); }
+.l4 { background: color-mix(in srgb, var(--accent) 92%, transparent); }
+:root[data-theme="dark"] .fwtab td.c.l3, :root[data-theme="dark"] .fwtab td.c.l4 { color: #10181A; }
+.fwleg { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 6px; font-size: 10.5px; color: var(--text2); }
+.fwleg span { display: flex; align-items: center; gap: 4px; }
+.fwleg i { width: 12px; height: 9px; border-radius: 3px; }

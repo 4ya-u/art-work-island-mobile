@@ -29,7 +29,7 @@
 <body>
 <main>
   <h1>개인정보처리방침 · プライバシーポリシー</h1>
-  <p class="date">아트 워크 아일랜드(PC 앱) · 아일랜드 모바일(웹앱) — 시행일 2026-12-12</p>
+  <p class="date">아트 워크 아일랜드(PC 앱) · 아일랜드 모바일(웹앱) — 시행일 2026-12-15</p>
   <nav aria-label="언어 · 言語 · Language"><a href="#ko" lang="ko">한국어</a><a href="#ja" lang="ja">日本語</a><a href="#en" lang="en">English</a></nav>
 
   <!-- ───────── 한국어 ───────── -->
@@ -39,8 +39,9 @@
 
     <h3>1. 구글에서 받는 권한</h3>
     <ul>
-      <li>요청하는 권한은 <code>https://www.googleapis.com/auth/drive.appdata</code> <b>하나뿐</b>입니다. 사용자 구글 드라이브 안에서 이 앱만 쓰는 <b>숨은 앱 폴더</b>를 읽고 쓰는 권한입니다.</li>
-      <li>드라이브의 다른 파일 · 폴더는 보거나 고칠 수 없고, 이 폴더는 드라이브 목록에도 보이지 않습니다.</li>
+      <li>기본으로 요청하는 권한은 <code>https://www.googleapis.com/auth/drive.appdata</code> <b>하나뿐</b>입니다. 사용자 구글 드라이브 안에서 이 앱만 쓰는 <b>숨은 앱 폴더</b>를 읽고 쓰는 권한입니다.</li>
+      <li>PC 앱에서 <b>친구 기능</b>을 켠 사람만 <code>https://www.googleapis.com/auth/drive.file</code>을 더 요청합니다. <b>이 앱이 만든 파일만</b> 다루는 권한이며, 친구 공개 파일 한 장(아래 3번)을 만들고 고치는 데만 씁니다.</li>
+      <li>드라이브의 다른 파일 · 폴더는 보거나 고칠 수 없고, 숨은 앱 폴더는 드라이브 목록에도 보이지 않습니다.</li>
       <li>이름 · 이메일 · 연락처 · 사진 등 다른 구글 계정 정보는 요청하지 않습니다.</li>
     </ul>
 
@@ -53,29 +54,37 @@
       <li>이 파일들은 사용자 본인의 구글 드라이브에만 있고, 사용자가 지울 때까지 그대로 있습니다.</li>
     </ul>
 
-    <h3>3. 보내지 않는 것</h3>
+    <h3>3. 친구 기능(선택, 켠 사람만)</h3>
     <ul>
-      <li>개발자는 서버를 운영하지 않습니다. 위 정보는 <b>사용자 기기와 사용자 구글 드라이브 사이에서만</b> 오가며, 개발자나 제3자에게 보내지 않습니다.</li>
+      <li>PC 앱 <b>설정 › 친구</b>에서 켜면, 사용자 드라이브 맨 위에 <code>아트 워크 아일랜드 - 친구 공개.json</code> 한 장을 만들고 <b>‘링크가 있는 모든 사용자: 읽기’</b>로 공유합니다. 그 파일의 ID가 친구 코드입니다.</li>
+      <li>이 파일에 담는 것은 <b>사용자가 직접 쓴 이름 · 오늘과 이번 주(일요일부터)의 그린 시간 · 지금 그리는 중인지</b>뿐입니다. 프로젝트 이름 · 그림 · 파일 경로 · 메모 · 일정은 담지 않습니다.</li>
+      <li>친구 코드를 아는 사람은 누구나 이 파일을 읽을 수 있습니다. 친구의 PC 앱과 웹앱은 받은 코드로 로그인 없이 이 파일을 읽기만 하며(구글 API 키 사용), 읽은 값은 그 기기에만 둡니다.</li>
+      <li>친구 기능을 끄면 PC 앱이 이 파일을 지웁니다. ‘새 코드’를 누르면 옛 파일을 지우고 새 코드로 바꿉니다. 드라이브에서 직접 지워도 됩니다.</li>
+    </ul>
+
+    <h3>4. 보내지 않는 것</h3>
+    <ul>
+      <li>개발자는 서버를 운영하지 않습니다. 위 정보는 <b>사용자 기기와 사용자 구글 드라이브 사이에서만</b> 오가며, 개발자나 제3자에게 보내지 않습니다(친구 기능을 켰다면, 사용자가 코드를 건넨 사람이 3번의 공개 파일을 읽을 수 있습니다).</li>
       <li>광고 · 분석(트래킹) 도구를 쓰지 않으며, 정보를 팔거나 다른 목적으로 쓰지 않습니다.</li>
     </ul>
 
-    <h3>4. 기기에 저장되는 것</h3>
+    <h3>5. 기기에 저장되는 것</h3>
     <ul>
       <li>PC 앱: 구글 로그인 정보(갱신 토큰)를 그 PC에 <b>Windows DPAPI로 암호화</b>해 보관합니다. 그 PC의 그 Windows 사용자만 풀 수 있습니다.</li>
       <li>웹앱: 1시간짜리 접근 토큰과, 화면에 보여 줄 마지막 기록 · 아직 올리지 않은 변경을 폰 브라우저 저장소에만 둡니다.</li>
     </ul>
 
-    <h3>5. 지우는 법</h3>
+    <h3>6. 지우는 법</h3>
     <ul>
       <li>PC 앱 <b>설정 › 앱 › 모바일 연동 › 로그아웃</b>, 웹앱 <b>동기화 › 로그아웃</b>으로 기기의 로그인 정보를 지웁니다.</li>
       <li>구글 계정 › 보안 › <a href="https://myaccount.google.com/connections">서드 파티 연결</a>에서 이 앱의 접근을 삭제하면 권한이 끊기며, 거기서 숨은 앱 폴더의 데이터도 지울 수 있습니다.</li>
       <li>폰에서는 홈 화면 앱을 지우거나 사파리 설정에서 이 사이트의 데이터를 지우면 폰에 남은 기록도 지워집니다.</li>
     </ul>
 
-    <h3>6. 구글 API 사용자 데이터 정책</h3>
+    <h3>7. 구글 API 사용자 데이터 정책</h3>
     <p>구글 API로 받은 정보의 사용과 전송은 제한적 사용(Limited Use) 요건을 포함한 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 서비스 사용자 데이터 정책</a>을 따릅니다.</p>
 
-    <h3>7. 바뀔 때 · 문의</h3>
+    <h3>8. 바뀔 때 · 문의</h3>
     <p>이 방침이 바뀌면 이 페이지를 고치고 시행일을 바꿉니다. 문의는 <a href="https://github.com/4ya-u/art-work-island-mobile/issues">GitHub 문의(Issues)</a>로 남겨 주세요.</p>
   </section>
 
@@ -86,8 +95,9 @@
 
     <h3>1. Googleから受け取る権限</h3>
     <ul>
-      <li>要求する権限は <code>https://www.googleapis.com/auth/drive.appdata</code> の<b>1つだけ</b>です。ユーザーのGoogleドライブ内で、このアプリだけが使う<b>非表示のアプリフォルダ</b>を読み書きする権限です。</li>
-      <li>ドライブのほかのファイル・フォルダは見ることも変更することもできず、このフォルダはドライブの一覧にも表示されません。</li>
+      <li>基本的に要求する権限は <code>https://www.googleapis.com/auth/drive.appdata</code> の<b>1つだけ</b>です。ユーザーのGoogleドライブ内で、このアプリだけが使う<b>非表示のアプリフォルダ</b>を読み書きする権限です。</li>
+      <li>PCアプリで<b>フレンド機能</b>をオンにした人だけ、<code>https://www.googleapis.com/auth/drive.file</code> を追加で要求します。<b>このアプリが作成したファイルだけ</b>を扱う権限で、フレンド公開ファイル1つ(下記3)の作成・更新にのみ使います。</li>
+      <li>ドライブのほかのファイル・フォルダは見ることも変更することもできず、非表示アプリフォルダはドライブの一覧にも表示されません。</li>
       <li>名前・メールアドレス・連絡先・写真など、ほかのGoogleアカウント情報は要求しません。</li>
     </ul>
 
@@ -100,29 +110,37 @@
       <li>これらのファイルはユーザー本人のGoogleドライブにのみあり、ユーザーが削除するまで残ります。</li>
     </ul>
 
-    <h3>3. 送信しないもの</h3>
+    <h3>3. フレンド機能(任意、オンにした人のみ)</h3>
     <ul>
-      <li>開発者はサーバーを運営していません。上記の情報は<b>ユーザーの端末とユーザーのGoogleドライブの間でのみ</b>やり取りされ、開発者や第三者には送信しません。</li>
+      <li>PCアプリの<b>設定 › フレンド</b>でオンにすると、ユーザーのドライブの最上位に <code>아트 워크 아일랜드 - 친구 공개.json</code> を1つ作成し、<b>「リンクを知っている全員: 閲覧者」</b>で共有します。このファイルのIDがフレンドコードです。</li>
+      <li>このファイルに入るのは、<b>ユーザーが自分で入力した名前・今日と今週(日曜日から)の作業時間・いま描いているかどうか</b>だけです。プロジェクト名・絵・ファイルパス・メモ・予定は入りません。</li>
+      <li>フレンドコードを知っている人は誰でもこのファイルを読めます。フレンドのPCアプリとWebアプリは、受け取ったコードでログインなしにこのファイルを読むだけで(Google APIキーを使用)、読んだ値はその端末にのみ保存します。</li>
+      <li>フレンド機能をオフにするとPCアプリがこのファイルを削除します。「新しいコード」を押すと古いファイルを削除して新しいコードに切り替えます。ドライブから直接削除してもかまいません。</li>
+    </ul>
+
+    <h3>4. 送信しないもの</h3>
+    <ul>
+      <li>開発者はサーバーを運営していません。上記の情報は<b>ユーザーの端末とユーザーのGoogleドライブの間でのみ</b>やり取りされ、開発者や第三者には送信しません(フレンド機能をオンにした場合、ユーザーがコードを渡した人は3の公開ファイルを読めます)。</li>
       <li>広告・分析(トラッキング)ツールは使わず、情報を販売したり、ほかの目的に使ったりしません。</li>
     </ul>
 
-    <h3>4. 端末に保存されるもの</h3>
+    <h3>5. 端末に保存されるもの</h3>
     <ul>
       <li>PCアプリ: Googleのログイン情報(リフレッシュトークン)を、そのPCに<b>Windows DPAPIで暗号化</b>して保存します。そのPCの同じWindowsユーザーだけが復号できます。</li>
       <li>Webアプリ: 1時間有効のアクセストークンと、画面に表示する最新の記録・まだアップロードしていない変更を、スマートフォンのブラウザの保存領域にのみ置きます。</li>
     </ul>
 
-    <h3>5. 削除する方法</h3>
+    <h3>6. 削除する方法</h3>
     <ul>
       <li>PCアプリの<b>設定 › アプリ › モバイル連携 › ログアウト</b>、Webアプリの<b>同期 › ログアウト</b>で、端末のログイン情報を削除します。</li>
       <li>Googleアカウント › セキュリティ › <a href="https://myaccount.google.com/connections">サードパーティとの接続</a>でこのアプリのアクセスを削除すると権限が切れ、そこから非表示アプリフォルダのデータも削除できます。</li>
       <li>スマートフォンでは、ホーム画面のアプリを削除するか、Safariの設定でこのサイトのデータを削除すると、端末に残った記録も消えます。</li>
     </ul>
 
-    <h3>6. Google API ユーザーデータポリシー</h3>
+    <h3>7. Google API ユーザーデータポリシー</h3>
     <p>Google APIから受け取った情報の使用と転送は、限定使用(Limited Use)の要件を含む<a href="https://developers.google.com/terms/api-services-user-data-policy">Google API サービスのユーザーデータに関するポリシー</a>に従います。</p>
 
-    <h3>7. 変更・お問い合わせ</h3>
+    <h3>8. 変更・お問い合わせ</h3>
     <p>このポリシーを変更する場合は、このページを更新し施行日を改めます。お問い合わせは<a href="https://github.com/4ya-u/art-work-island-mobile/issues">GitHubのお問い合わせ(Issues)</a>へどうぞ。</p>
   </section>
 
@@ -132,8 +150,9 @@
     <p>Art Work Island (the “PC app”) and Island Mobile (the “web app”, <a href="./">4ya-u.github.io/art-work-island-mobile</a>) are independently developed apps that connect drawing time, memos and calendar events between a PC and a phone. This page explains what is stored and where when you sign in with Google.</p>
     <h3>1. Google permission</h3>
     <ul>
-      <li>The only scope requested is <code>https://www.googleapis.com/auth/drive.appdata</code>: read and write access to a <b>hidden app-specific folder</b> in your own Google Drive.</li>
-      <li>The apps cannot see or change any other Drive files or folders, and this folder does not appear in your Drive file list.</li>
+      <li>By default, the only scope requested is <code>https://www.googleapis.com/auth/drive.appdata</code>: read and write access to a <b>hidden app-specific folder</b> in your own Google Drive.</li>
+      <li>Only if you turn on the <b>Friends</b> feature in the PC app, <code>https://www.googleapis.com/auth/drive.file</code> is also requested. It covers <b>only files created by this app</b> and is used only to create and update one friends file (section 3).</li>
+      <li>The apps cannot see or change any other Drive files or folders, and the hidden app folder does not appear in your Drive file list.</li>
       <li>No other Google account data (name, email, contacts, photos, etc.) is requested.</li>
     </ul>
     <h3>2. What is stored in the hidden app folder</h3>
@@ -143,25 +162,32 @@
       <li><code>thumb-*.jpg</code> / <code>preview-*.jpg</code> (written by the PC app): <b>reduced-size preview images</b> (JPEG) of in-progress projects, used only to show and enlarge the artwork on the phone. Images of projects marked private are not uploaded.</li>
       <li><b>Original working files (.clip, .psd, etc.) are not uploaded.</b> All of these files stay in your own Drive until you delete them.</li>
     </ul>
-    <h3>3. What is not shared</h3>
+    <h3>3. Friends feature (optional, only if turned on)</h3>
     <ul>
-      <li>The developer runs no server. Data moves <b>only between your devices and your own Google Drive</b> and is never sent to the developer or any third party.</li>
+      <li>When turned on in the PC app (Settings › Friends), it creates one file, <code>아트 워크 아일랜드 - 친구 공개.json</code>, at the top of your Drive and shares it as <b>“Anyone with the link: Viewer”</b>. The file's ID is your friend code.</li>
+      <li>The file contains <b>only the display name you enter, your drawing time for today and this week (from Sunday), and whether you are drawing now</b>. No project names, artwork, file paths, memos or events.</li>
+      <li>Anyone who knows your friend code can read this file. Your friends' PC app and web app only read it with the code, without signing in (using a Google API key), and keep what they read on their own device.</li>
+      <li>Turning the feature off makes the PC app delete the file; “New code” deletes the old file and switches to a new code. You can also delete it directly in Drive.</li>
+    </ul>
+    <h3>4. What is not shared</h3>
+    <ul>
+      <li>The developer runs no server. Data moves <b>only between your devices and your own Google Drive</b> and is never sent to the developer or any third party (if you turn on Friends, people you give your code to can read the public file in section 3).</li>
       <li>No advertising or analytics/tracking tools are used. Data is never sold or used for any other purpose.</li>
     </ul>
-    <h3>4. What is stored on your devices</h3>
+    <h3>5. What is stored on your devices</h3>
     <ul>
       <li>PC app: the Google refresh token is stored on that PC, <b>encrypted with Windows DPAPI</b> so only the same Windows user on that PC can decrypt it.</li>
       <li>Web app: a one-hour access token, the latest records to display, and unsent changes are kept only in the phone browser's local storage.</li>
     </ul>
-    <h3>5. How to delete</h3>
+    <h3>6. How to delete</h3>
     <ul>
       <li>Sign out in the PC app (Settings › App › Mobile sync › Sign out) and in the web app (Sync › Sign out) to remove sign-in data from the device.</li>
       <li>Remove the app's access at Google Account › Security › <a href="https://myaccount.google.com/connections">Third-party connections</a>; you can also delete the hidden app folder's data there.</li>
       <li>On the phone, removing the home-screen app or clearing this site's data in Safari settings deletes the local copy.</li>
     </ul>
-    <h3>6. Google API Services User Data Policy</h3>
+    <h3>7. Google API Services User Data Policy</h3>
     <p>The use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
-    <h3>7. Changes and contact</h3>
+    <h3>8. Changes and contact</h3>
     <p>If this policy changes, this page and its effective date will be updated. For questions, please open an issue on <a href="https://github.com/4ya-u/art-work-island-mobile/issues">GitHub</a>.</p>
   </section>
 

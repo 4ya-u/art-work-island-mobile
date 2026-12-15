@@ -63,6 +63,26 @@ export function demoSnapshot() {
       ev(19, -14, '주간 크로키', { start: '20:00', kind: 'c2', repeat: { days: String(new Date().getDay()), until: null, skip: [] } }),
       { ...ev(20, 14, '연말 휴일'), id: 'ics:demo-holiday', readonly: true, color: '#9AA0A6' }
     ],
-    applied: { phoneRev: 0 }
+    applied: { phoneRev: 0 },
+    friends: DEMO_FRIENDS
+  };
+}
+
+// 친구(예시) — pc.json friends 칸과 친구 파일. 오늘 요일만큼 이번 주를 채움
+export const DEMO_FRIENDS = { me: '', list: [
+  { code: 'demo-friend-min-000000001', alias: '민' },
+  { code: 'demo-friend-haru-00000002', alias: '' },
+  { code: 'demo-friend-sora-00000003', alias: '소라' }
+] };
+export function demoFriendData(now = new Date()) {
+  const today = todayYmd(), dow = now.getDay(), ws = addDays(today, -dow), min = (m) => m * 60;
+  const one = (name, todayMin, pattern, drawing) => {
+    const week = Array.from({ length: dow + 1 }, (_, i) => (i === dow ? min(todayMin) : min(pattern[i % pattern.length])));
+    return { d: { name, day: today, weekStart: ws, today: min(todayMin), week, drawing, at: isoNow(now) } };
+  };
+  return {
+    'demo-friend-min-000000001': one('민', 112, [140, 95, 0, 210, 60, 180, 30], true),
+    'demo-friend-haru-00000002': one('하루', 40, [45, 70, 120, 0, 85, 20, 55], false),
+    'demo-friend-sora-00000003': one('sora', 0, [250, 0, 30, 0, 95, 300, 0], false)
   };
 }
