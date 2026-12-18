@@ -29,7 +29,7 @@
 <body>
 <main>
   <h1>개인정보처리방침 · プライバシーポリシー</h1>
-  <p class="date">아트 워크 아일랜드(PC 앱) · 아일랜드 모바일(웹앱) — 시행일 2026-12-15</p>
+  <p class="date">아트 워크 아일랜드(PC 앱) · 아일랜드 모바일(웹앱) — 시행일 2026-12-18</p>
   <nav aria-label="언어 · 言語 · Language"><a href="#ko" lang="ko">한국어</a><a href="#ja" lang="ja">日本語</a><a href="#en" lang="en">English</a></nav>
 
   <!-- ───────── 한국어 ───────── -->
@@ -56,15 +56,18 @@
 
     <h3>3. 친구 기능(선택, 켠 사람만)</h3>
     <ul>
-      <li>PC 앱 <b>설정 › 친구</b>에서 켜면, 사용자 드라이브 맨 위에 <code>아트 워크 아일랜드 - 친구 공개.json</code> 한 장을 만들고 <b>‘링크가 있는 모든 사용자: 읽기’</b>로 공유합니다. 그 파일의 ID가 친구 코드입니다.</li>
+      <li>PC 앱 <b>설정 › 친구</b>에서 켜면, 사용자 드라이브 맨 위에 <code>아트 워크 아일랜드 - 친구 공개.json</code> 한 장을 만들고 <b>‘링크가 있는 모든 사용자: 읽기’</b>로 공유합니다.</li>
+      <li>친구에게 건네는 코드는 이 파일의 ID와 짝지은 <b>숫자 12자리(UID)</b>입니다. 짝은 개발자가 구글 Apps Script로 만든 <b>번호 서비스</b>가 짓습니다. PC 앱이 파일 ID를 보내면 서비스는 공개된 친구 파일이 맞는지 열어 확인한 뒤 <b>UID와 파일 ID의 짝만</b> 보관하고, 친구가 UID를 넣으면 파일 ID를 돌려줍니다. 파일에 담긴 이름 · 그린 시간은 보관하지 않습니다. (PC 앱 0.40.0부터. 그 전 판이거나 번호 서비스가 응답하지 않으면 파일 ID가 그대로 친구 코드입니다.)</li>
       <li>이 파일에 담는 것은 <b>사용자가 직접 쓴 이름 · 오늘과 이번 주(일요일부터)의 그린 시간 · 지금 그리는 중인지</b>뿐입니다. 프로젝트 이름 · 그림 · 파일 경로 · 메모 · 일정은 담지 않습니다.</li>
       <li>친구 코드를 아는 사람은 누구나 이 파일을 읽을 수 있습니다. 친구의 PC 앱과 웹앱은 받은 코드로 로그인 없이 이 파일을 읽기만 하며(구글 API 키 사용), 읽은 값은 그 기기에만 둡니다.</li>
-      <li>친구 기능을 끄면 PC 앱이 이 파일을 지웁니다. ‘새 코드’를 누르면 옛 파일을 지우고 새 코드로 바꿉니다. 드라이브에서 직접 지워도 됩니다.</li>
+      <li>친구 기능을 끄면 PC 앱이 이 파일의 <b>공개를 풀어</b> 아무도 읽을 수 없게 합니다. 파일은 사용자 드라이브에 남고, 다시 켜면 같은 코드로 이어집니다(PC 앱 0.40.0부터. 그 전 판은 파일을 지웁니다).</li>
+      <li>‘새 코드’를 누르면 옛 파일을 지우고 새 코드로 바꿉니다. 드라이브에서 직접 지워도 됩니다. 이때 번호 서비스에는 옛 짝이 남지만, 가리키는 파일이 없어 아무것도 읽을 수 없습니다.</li>
     </ul>
 
     <h3>4. 보내지 않는 것</h3>
     <ul>
-      <li>개발자는 서버를 운영하지 않습니다. 위 정보는 <b>사용자 기기와 사용자 구글 드라이브 사이에서만</b> 오가며, 개발자나 제3자에게 보내지 않습니다(친구 기능을 켰다면, 사용자가 코드를 건넨 사람이 3번의 공개 파일을 읽을 수 있습니다).</li>
+      <li>메모 · 일정 · 프로젝트 · 그림 · 작업 시간 통계는 <b>사용자 기기와 사용자 구글 드라이브 사이에서만</b> 오가며, 개발자나 제3자에게 보내지 않습니다.</li>
+      <li>예외는 친구 기능을 켰을 때뿐입니다. 사용자가 코드를 건넨 사람이 3번의 공개 파일을 읽을 수 있고, 개발자의 번호 서비스가 UID와 파일 ID의 짝을 보관합니다. 개발자가 운영하는 다른 서버는 없습니다.</li>
       <li>광고 · 분석(트래킹) 도구를 쓰지 않으며, 정보를 팔거나 다른 목적으로 쓰지 않습니다.</li>
     </ul>
 
@@ -112,15 +115,18 @@
 
     <h3>3. フレンド機能(任意、オンにした人のみ)</h3>
     <ul>
-      <li>PCアプリの<b>設定 › フレンド</b>でオンにすると、ユーザーのドライブの最上位に <code>아트 워크 아일랜드 - 친구 공개.json</code> を1つ作成し、<b>「リンクを知っている全員: 閲覧者」</b>で共有します。このファイルのIDがフレンドコードです。</li>
+      <li>PCアプリの<b>設定 › フレンド</b>でオンにすると、ユーザーのドライブの最上位に <code>아트 워크 아일랜드 - 친구 공개.json</code> を1つ作成し、<b>「リンクを知っている全員: 閲覧者」</b>で共有します。</li>
+      <li>フレンドに渡すコードは、このファイルのIDと対になる<b>12桁の数字(UID)</b>です。対応付けは、開発者がGoogle Apps Scriptで作った<b>番号サービス</b>が行います。PCアプリがファイルIDを送ると、サービスは公開されたフレンドファイルかどうかを開いて確認したうえで、<b>UIDとファイルIDの組だけ</b>を保管し、フレンドがUIDを入力するとファイルIDを返します。ファイル内の名前・作業時間は保管しません。(PCアプリ0.40.0から。それより前の版、または番号サービスが応答しない場合は、ファイルIDがそのままフレンドコードになります。)</li>
       <li>このファイルに入るのは、<b>ユーザーが自分で入力した名前・今日と今週(日曜日から)の作業時間・いま描いているかどうか</b>だけです。プロジェクト名・絵・ファイルパス・メモ・予定は入りません。</li>
       <li>フレンドコードを知っている人は誰でもこのファイルを読めます。フレンドのPCアプリとWebアプリは、受け取ったコードでログインなしにこのファイルを読むだけで(Google APIキーを使用)、読んだ値はその端末にのみ保存します。</li>
-      <li>フレンド機能をオフにするとPCアプリがこのファイルを削除します。「新しいコード」を押すと古いファイルを削除して新しいコードに切り替えます。ドライブから直接削除してもかまいません。</li>
+      <li>フレンド機能をオフにすると、PCアプリがこのファイルの<b>公開を解除</b>し、誰も読めなくなります。ファイルはユーザーのドライブに残り、再びオンにすると同じコードで続けられます(PCアプリ0.40.0から。それより前の版はファイルを削除します)。</li>
+      <li>「新しいコード」を押すと古いファイルを削除して新しいコードに切り替えます。ドライブから直接削除してもかまいません。このとき番号サービスには古い組が残りますが、指すファイルがないため何も読めません。</li>
     </ul>
 
     <h3>4. 送信しないもの</h3>
     <ul>
-      <li>開発者はサーバーを運営していません。上記の情報は<b>ユーザーの端末とユーザーのGoogleドライブの間でのみ</b>やり取りされ、開発者や第三者には送信しません(フレンド機能をオンにした場合、ユーザーがコードを渡した人は3の公開ファイルを読めます)。</li>
+      <li>メモ・予定・プロジェクト・絵・作業時間の統計は<b>ユーザーの端末とユーザーのGoogleドライブの間でのみ</b>やり取りされ、開発者や第三者には送信しません。</li>
+      <li>例外はフレンド機能をオンにした場合だけです。ユーザーがコードを渡した人は3の公開ファイルを読むことができ、開発者の番号サービスがUIDとファイルIDの組を保管します。開発者が運営するほかのサーバーはありません。</li>
       <li>広告・分析(トラッキング)ツールは使わず、情報を販売したり、ほかの目的に使ったりしません。</li>
     </ul>
 
@@ -164,14 +170,17 @@
     </ul>
     <h3>3. Friends feature (optional, only if turned on)</h3>
     <ul>
-      <li>When turned on in the PC app (Settings › Friends), it creates one file, <code>아트 워크 아일랜드 - 친구 공개.json</code>, at the top of your Drive and shares it as <b>“Anyone with the link: Viewer”</b>. The file's ID is your friend code.</li>
+      <li>When turned on in the PC app (Settings › Friends), it creates one file, <code>아트 워크 아일랜드 - 친구 공개.json</code>, at the top of your Drive and shares it as <b>“Anyone with the link: Viewer”</b>.</li>
+      <li>The code you give to friends is a <b>12-digit number (UID)</b> paired with this file's ID. The pairing is made by a small <b>number service</b> the developer runs on Google Apps Script. The PC app sends it the file ID; the service opens the file to check that it is a public friends file, then stores <b>only the pair of UID and file ID</b>, and returns the file ID when a friend enters the UID. The name and drawing times in the file are not stored. (From PC app 0.40.0. In earlier versions, or if the number service does not respond, the file ID itself is the friend code.)</li>
       <li>The file contains <b>only the display name you enter, your drawing time for today and this week (from Sunday), and whether you are drawing now</b>. No project names, artwork, file paths, memos or events.</li>
       <li>Anyone who knows your friend code can read this file. Your friends' PC app and web app only read it with the code, without signing in (using a Google API key), and keep what they read on their own device.</li>
-      <li>Turning the feature off makes the PC app delete the file; “New code” deletes the old file and switches to a new code. You can also delete it directly in Drive.</li>
+      <li>Turning the feature off makes the PC app <b>stop sharing the file</b>, so nobody else can read it. The file stays in your Drive, and turning the feature on again keeps the same code (from PC app 0.40.0; earlier versions delete the file).</li>
+      <li>“New code” deletes the old file and switches to a new code. You can also delete the file directly in Drive. The old pair then remains in the number service, but it points to a file that no longer exists, so nothing can be read with it.</li>
     </ul>
     <h3>4. What is not shared</h3>
     <ul>
-      <li>The developer runs no server. Data moves <b>only between your devices and your own Google Drive</b> and is never sent to the developer or any third party (if you turn on Friends, people you give your code to can read the public file in section 3).</li>
+      <li>Memos, events, projects, artwork and drawing-time statistics move <b>only between your devices and your own Google Drive</b> and are never sent to the developer or any third party.</li>
+      <li>The only exception is the Friends feature, if you turn it on: people you give your code to can read the public file in section 3, and the developer's number service stores the pair of UID and file ID. The developer runs no other server.</li>
       <li>No advertising or analytics/tracking tools are used. Data is never sold or used for any other purpose.</li>
     </ul>
     <h3>5. What is stored on your devices</h3>

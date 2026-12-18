@@ -503,9 +503,9 @@ function boot() {
     }
   }, 1000);
   setInterval(() => { if (!typing() && !ui.sheet) render(); }, 30_000);   // '3분 전' 같은 글자
-  // 친구 — 친구 탭을 보는 동안만 읽음(2분 간격은 friends.js가 지킴)
+  // 친구 — 친구 탭을 보는 동안만 읽음(5초 간격 · 물러나기는 friends.js가 지킴)
   const frTick = () => { if (ui.tab === 'friends' && document.visibilityState === 'visible') friends.refresh(store.get().snapshot); };
-  setInterval(frTick, 20_000);
+  setInterval(frTick, 1000);
   document.addEventListener('visibilitychange', frTick);
   frTick();
 

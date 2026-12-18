@@ -4,8 +4,11 @@ import { FRIENDS_KEY } from './config.js';
 import { addDays, parseYmd, ymd } from './util.js';
 import { DEMO_FRIENDS, demoFriendData } from './demo.js';
 
-const READ_GAP = 120_000;      // 친구 파일은 2분마다(PC와 같게)
-const STALE = 600_000;         // 친구 PC가 10분 넘게 안 썼으면 '그리는 중' 아님
+// 간격은 PC 아일랜드 friends.py와 같게
+const READ_GAP = 5_000;        // 친구가 바뀌었는지(수정 시각) 묻는 간격 — 친구가 많으면 한 사람에 1초꼴로 늘림
+const READ_SLOW = 120_000;     // 구글이 잦다고 거절했을 때(403 · 429 · 5xx)
+const READ_TIMEOUT = 8_000;
+const STALE = 180_000;         // 친구 PC가 3분 넘게 안 썼으면 '그리는 중' 아님(그리는 동안엔 1분마다 씀)
 const SAVE = 'awi.friends';    // 마지막으로 읽은 것 — 꺼졌다 켜도 바로 보이게
 
 // ── 순수 함수(시험 대상) ──────────────────────────────────────────────
@@ -22,7 +25,7 @@ export function parse(text) {
     week: Array.isArray(j.week) ? j.week.slice(0, 7).map(sec) : [], drawing: !!j.drawing, at: String(j.at || '').slice(0, 40) };
 }
 
-// 읽는 쪽 날짜로 본 친구 — 다른 날이면 오늘 0, 다른 주면 이번 주 비움, 10분 넘게 안 썼으면 그리는 중 아님
+// 읽는 쪽 날짜로 본 친구 — 다른 날이면 오늘 0, 다른 주면 이번 주 비움, 3분 넘게 안 썼으면 그리는 중 아님
 export function view(d, now = new Date()) {
   const today = ymd(now), at = Date.parse(d.at);
   return { name: d.name || '', today: d.day === today ? d.today : 0, week: d.weekStart === weekStart(today) ? [...d.week] : [],
@@ -55,38 +58,53 @@ export function people(snap, data, { now = new Date(), extra = 0, live = false }
 
 let data = (() => { try { return JSON.parse(localStorage.getItem(SAVE) || '{}').data || {}; } catch (e) { return {}; } })();
 let readAt = (() => { try { return JSON.parse(localStorage.getItem(SAVE) || '{}').at || null; } catch (e) { return null; } })();
-let lastTry = 0, busy = false;
+let nextTry = 0, busy = false;
 const listeners = new Set();
 export const onChange = (fn) => (listeners.add(fn), () => listeners.delete(fn));
 export const configured = () => !!FRIENDS_KEY;
 export const lastRead = () => readAt;
 export const dataFor = (snap) => (snap?.demo ? demoFriendData() : data);
 
-const url = (code) => `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(code)}?alt=media&key=${encodeURIComponent(FRIENDS_KEY)}`;
+const url = (code, what) => `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(code)}?${what}&key=${encodeURIComponent(FRIENDS_KEY)}`;
+const httpGet = (u) => fetch(u, { cache: 'no-store', signal: AbortSignal.timeout?.(READ_TIMEOUT) });
 
-async function readOne(code) {
+// 친구 한 명 → { d, mt } 또는 { error } · slow = 잠시 뜸하게. 수정 시각부터 묻고 지난번(prev)과 같으면 내용은 안 읽음
+// (get = 시험에서 갈아 끼움)
+export async function readOne(code, prev, get = httpGet) {
+  const keep = prev?.d ? { d: prev.d, mt: prev.mt } : {};      // 잠깐 못 읽으면 지난 값은 그대로 보임
+  const bad = (r) => (r.status === 404 ? { error: '코드를 찾을 수 없어요 — 바뀌었거나 친구가 껐어요' }
+    : { ...keep, error: '읽지 못했어요(' + r.status + ')', slow: r.status === 403 || r.status === 429 || r.status >= 500 });
   try {
-    const r = await fetch(url(code), { cache: 'no-store' });
-    if (r.status === 404) return { error: '코드를 찾을 수 없어요 — 바뀌었거나 친구가 껐어요' };
-    if (!r.ok) return { d: data[code]?.d, error: '읽지 못했어요(' + r.status + ')' };   // 잠깐 못 읽으면 지난 값은 그대로 보임
-    try { return { d: parse(await r.text()) }; } catch (e) { return { error: '친구 파일이 아니에요' }; }
+    let r = await get(url(code, 'fields=modifiedTime'));
+    if (!r.ok) return bad(r);
+    const mt = (await r.json()).modifiedTime;
+    if (mt && keep.d && mt === keep.mt) return keep;
+    r = await get(url(code, 'alt=media'));
+    if (!r.ok) return bad(r);
+    const text = await r.text();
+    let d;
+    try { d = parse(text); } catch (e) { return { error: '친구 파일이 아니에요' }; }
+    // 수정 시각은 바뀌었는데 내용이 옛것이면(구글 쪽 늦음) 새 시각을 적지 않음 — 다음에 다시 읽게
+    return { d, mt: JSON.stringify(d) === JSON.stringify(keep.d) ? keep.mt : mt };
   } catch (e) {
-    return { d: data[code]?.d, error: '연결하지 못했어요' };
+    return { ...keep, error: '연결하지 못했어요' };
   }
 }
 
-// 친구 탭을 보는 동안 부름 — 2분 안에 읽었으면 그냥 돌아감(force면 바로)
-export async function refresh(snap, force = false) {
+// 친구 탭을 보는 동안 1초마다 부름 — 아직 때가 아니면 그냥 돌아감. 바뀐 게 있을 때만 알림(다시 그리기)
+export async function refresh(snap) {
   const list = snap?.friends?.list;
-  if (busy || snap?.demo || !FRIENDS_KEY || !Array.isArray(list) || !navigator.onLine) return;
-  if (!force && Date.now() - lastTry < READ_GAP) return;
-  busy = true; lastTry = Date.now();
+  if (busy || snap?.demo || !FRIENDS_KEY || !Array.isArray(list) || !navigator.onLine || Date.now() < nextTry) return;
+  busy = true;
   try {
     const codes = [...new Set(list.map((x) => String(x?.code || '')).filter(Boolean))];
-    const got = await Promise.all(codes.map(readOne));
-    data = Object.fromEntries(codes.map((c, i) => [c, got[i]]));
+    nextTry = Date.now() + Math.max(READ_GAP, codes.length * 1000);
+    const got = await Promise.all(codes.map((c) => readOne(c, data[c])));
+    if (got.some((x) => x.slow)) nextTry = Date.now() + READ_SLOW;
+    const was = JSON.stringify(data), first = !readAt;
+    data = Object.fromEntries(codes.map((c, i) => { const { slow, ...ent } = got[i]; return [c, ent]; }));
     readAt = new Date().toISOString();
     try { localStorage.setItem(SAVE, JSON.stringify({ data, at: readAt })); } catch (e) { /* 못 둬도 됨 */ }
-    listeners.forEach((fn) => fn());
+    if (first || JSON.stringify(data) !== was) listeners.forEach((fn) => fn());
   } finally { busy = false; }
 }
